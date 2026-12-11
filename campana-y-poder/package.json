@@ -1,0 +1,17 @@
+{
+  "name": "campana-y-poder",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Campaña y Poder: juego de estrategia política por turnos (React + Tailwind, archivo único)",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "sim": "node tools/sim.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0"
+  }
+}

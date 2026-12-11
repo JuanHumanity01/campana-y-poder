@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Campaña y Poder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<style>
+  :root { --bg:#0f172a; --panel:#1e293b; --gold:#eab308; --ink:#020617; }
+  html { color-scheme: dark; }
+  body {
+    margin:0; background-color:#0f172a;
+    background-image: radial-gradient(#1c2a44 1px, transparent 1px); background-size: 6px 6px;
+    color:#e2e8f0; font-family:'VT323', ui-monospace, monospace; font-size:20px; line-height:1.2;
+    font-size-adjust: 0.56;
+  }
+  .font-px { font-family:'Press Start 2P', ui-monospace, monospace; font-size-adjust:0.4; line-height:1.5; letter-spacing:.02em; }
+  * { border-radius:0 !important; }
+  img.pixel { image-rendering: pixelated; }
+  .px-box { background:var(--panel); border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); }
+  .ring-gold { outline:3px solid var(--gold); outline-offset:-3px; box-shadow:4px 4px 0 var(--ink), 0 0 0 2px var(--gold); }
+  .px-btn {
+    font-family:'Press Start 2P', monospace; font-size:11px; line-height:1.4; padding:10px 14px; cursor:pointer;
+    background:var(--gold); color:#0f172a; border:3px solid var(--ink); box-shadow:3px 3px 0 var(--ink);
+    text-transform:uppercase; transition: transform .05s, filter .1s; font-size-adjust:0.4;
+  }
+  .px-btn:hover:not(:disabled) { filter:brightness(1.12); transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink); }
+  .px-btn:active:not(:disabled) { transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink); }
+  .px-btn:disabled { opacity:.4; cursor:not-allowed; }
+  .opt { cursor:pointer; transition: transform .05s, filter .1s; }
+  .opt:hover:not(:disabled) { filter:brightness(1.25); transform:translate(-1px,-1px); }
+  .opt:disabled { opacity:.35; cursor:not-allowed; }
+  .game-card { transition: transform .12s steps(3); }
+  .title-glow { text-shadow: 3px 3px 0 #020617, 0 0 14px rgba(234,179,8,.35); }
+  .tile-icon { margin-top:1px; }
+  .log-scroll::-webkit-scrollbar, .manual::-webkit-scrollbar { width:8px; height:8px; }
+  .log-scroll::-webkit-scrollbar-thumb { background:#475569; }
+  ::-webkit-scrollbar { width:10px; height:10px; } ::-webkit-scrollbar-track { background:#0f172a; } ::-webkit-scrollbar-thumb { background:#475569; border:2px solid #0f172a; }
+  .die-roll { animation: dieShake .14s steps(2) infinite; }
+  @keyframes dieShake { 0%{transform:translate(0,0) rotate(0)} 50%{transform:translate(2px,-2px) rotate(8deg)} 100%{transform:translate(-2px,1px) rotate(-8deg)} }
+  .pawn-active { animation: pawnHop .5s steps(2) infinite alternate; }
+  @keyframes pawnHop { from{transform:translateY(0)} to{transform:translateY(-3px)} }
+  .banner-in { animation: bannerIn .25s steps(4) both; }
+  @keyframes bannerIn { from{transform:scale(.6);opacity:0} to{transform:scale(1);opacity:1} }
+  .modal-in { animation: modalIn .18s steps(3) both; }
+  @keyframes modalIn { from{transform:translateY(14px);opacity:0} to{transform:none;opacity:1} }
+  .dots::after { content:""; animation: dots 1.2s steps(4) infinite; }
+  @keyframes dots { 0%{content:""} 25%{content:"."} 50%{content:".."} 75%{content:"..."} }
+  @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<noscript>Campaña y Poder necesita JavaScript.</noscript>
+<script>
+/*__APP__*/
+</script>
+</body>
+</html>

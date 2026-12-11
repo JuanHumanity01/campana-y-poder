@@ -1,0 +1,50 @@
+// Simulación sin interfaz: partidas de solo bots para detectar errores de reglas/flujo.
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { transformSync } from "esbuild";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const files = ["00-data.tsx", "02-engine.tsx", "03-ai.tsx"];
+let code = files.map((f) => readFileSync(path.join(root, "src", f), "utf8")).join("\n");
+code = `globalThis.React={useState(){},useEffect(){},useRef(){},useMemo(){},useSyncExternalStore(){}};\n` + code + `
+SPEED=0; BOT_MS=0; globalThis.__onEmit=()=>{ if(G) check(); };
+const out={games:0,errors:[],stats:{}};
+function check(){
+  for(const p of G.players){
+    if(p.votes<0||p.money<0||p.scandal<0||p.hand.length>MAX_HAND||!Number.isFinite(p.votes)||!Number.isFinite(p.money)) throw new Error("invariante: "+JSON.stringify({id:p.id,v:p.votes,m:p.money,s:p.scandal,h:p.hand.length}));
+  }
+}
+globalThis.__onTurn=()=>{ for(const p of G.players){ if(p.scandal>=limitOf(p) && !p.inTribunal) throw new Error("escándalo sin tribunal "+nm(p)+" "+p.scandal); } };
+async function one(n,years){
+  const parties=shuffle(PARTY_IDS).slice(0,n);
+  startGame({mode:"sim",seats:parties.map((x,i)=>({party:x,name:"J"+i})),years});
+  const t0=Date.now();
+  while(!G.over){
+    await new Promise(r=>setTimeout(r,1));
+    check();
+    if(Date.now()-t0>30000) throw new Error("timeout partida: ronda "+G.round+" turno "+G.current+" prompt "+(PROMPT&&PROMPT.kind));
+  }
+  const st=standings();
+  out.stats[st[0].party]=(out.stats[st[0].party]||0)+1;
+  out.games++;
+  return {rounds:G.round,log:G.log.length,winner:st[0].party,years:st.map(p=>p.years),tribunals:G.log.filter(l=>l.text.startsWith("TRIBUNAL")).length};
+}
+globalThis.__run=async function(N){
+  const res=[];
+  for(let i=0;i<N;i++){
+    try{ const t0=Date.now(); res.push(await one(2+(i%3),[6,8,10][i%3])); console.error("juego",i,"ok",Date.now()-t0,"ms"); }
+    catch(e){ out.errors.push(String(e&&e.stack||e)); }
+  }
+  console.log(JSON.stringify(out));
+  console.log("cuota media del campeón:",(res.reduce((s,r)=>s+Math.max(...r.years)/r.years.reduce((a,b)=>a+b,0),0)/res.length).toFixed(2));
+  console.log("ejemplo",JSON.stringify(res.slice(0,5)));
+  console.log("tribunales por partida (prom):",(res.reduce((s,r)=>s+r.tribunals,0)/res.length).toFixed(2));
+  process.exit(out.errors.length?1:0);
+};
+`;
+const js = transformSync(code, { loader: "tsx", target: "node20" }).code;
+mkdirSync(path.join(root, ".tmp"), { recursive: true });
+const f = path.join(root, ".tmp", "sim.bundle.mjs");
+writeFileSync(f, js + "\n__run(Number(process.env.N||60));\n");
+await import(pathToFileURL(f).href);

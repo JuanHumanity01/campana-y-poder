@@ -1,0 +1,2198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Campaña y Poder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<style>
+  :root { --bg:#0f172a; --panel:#1e293b; --gold:#eab308; --ink:#020617; }
+  html { color-scheme: dark; }
+  body {
+    margin:0; background-color:#0f172a;
+    background-image: radial-gradient(#1c2a44 1px, transparent 1px); background-size: 6px 6px;
+    color:#e2e8f0; font-family:'VT323', ui-monospace, monospace; font-size:20px; line-height:1.2;
+    font-size-adjust: 0.56;
+  }
+  .font-px { font-family:'Press Start 2P', ui-monospace, monospace; font-size-adjust:0.4; line-height:1.5; letter-spacing:.02em; }
+  * { border-radius:0 !important; }
+  img.pixel { image-rendering: pixelated; }
+  .px-box { background:var(--panel); border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); }
+  .ring-gold { outline:3px solid var(--gold); outline-offset:-3px; box-shadow:4px 4px 0 var(--ink), 0 0 0 2px var(--gold); }
+  .px-btn {
+    font-family:'Press Start 2P', monospace; font-size:11px; line-height:1.4; padding:10px 14px; cursor:pointer;
+    background:var(--gold); color:#0f172a; border:3px solid var(--ink); box-shadow:3px 3px 0 var(--ink);
+    text-transform:uppercase; transition: transform .05s, filter .1s; font-size-adjust:0.4;
+  }
+  .px-btn:hover:not(:disabled) { filter:brightness(1.12); transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink); }
+  .px-btn:active:not(:disabled) { transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink); }
+  .px-btn:disabled { opacity:.4; cursor:not-allowed; }
+  .opt { cursor:pointer; transition: transform .05s, filter .1s; }
+  .opt:hover:not(:disabled) { filter:brightness(1.25); transform:translate(-1px,-1px); }
+  .opt:disabled { opacity:.35; cursor:not-allowed; }
+  .game-card { transition: transform .12s steps(3); }
+  .title-glow { text-shadow: 3px 3px 0 #020617, 0 0 14px rgba(234,179,8,.35); }
+  .tile-icon { margin-top:1px; }
+  .log-scroll::-webkit-scrollbar, .manual::-webkit-scrollbar { width:8px; height:8px; }
+  .log-scroll::-webkit-scrollbar-thumb { background:#475569; }
+  ::-webkit-scrollbar { width:10px; height:10px; } ::-webkit-scrollbar-track { background:#0f172a; } ::-webkit-scrollbar-thumb { background:#475569; border:2px solid #0f172a; }
+  .die-roll { animation: dieShake .14s steps(2) infinite; }
+  @keyframes dieShake { 0%{transform:translate(0,0) rotate(0)} 50%{transform:translate(2px,-2px) rotate(8deg)} 100%{transform:translate(-2px,1px) rotate(-8deg)} }
+  .pawn-active { animation: pawnHop .5s steps(2) infinite alternate; }
+  @keyframes pawnHop { from{transform:translateY(0)} to{transform:translateY(-3px)} }
+  .banner-in { animation: bannerIn .25s steps(4) both; }
+  @keyframes bannerIn { from{transform:scale(.6);opacity:0} to{transform:scale(1);opacity:1} }
+  .modal-in { animation: modalIn .18s steps(3) both; }
+  @keyframes modalIn { from{transform:translateY(14px);opacity:0} to{transform:none;opacity:1} }
+  .dots::after { content:""; animation: dots 1.2s steps(4) infinite; }
+  @keyframes dots { 0%{content:""} 25%{content:"."} 50%{content:".."} 75%{content:"..."} }
+  @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<noscript>Campaña y Poder necesita JavaScript.</noscript>
+<script>
+const { useState, useEffect, useRef, useMemo, useSyncExternalStore } = React;
+const PARTIES = {
+  alianza: {
+    id: "alianza",
+    name: "Alianza del Progreso",
+    short: "Alianza",
+    color: "#2563eb",
+    accent: "#60a5fa",
+    ideology: 4,
+    startMoney: 10,
+    passive: ["Cartas Azules cuestan -$1M (m\xEDnimo $1M).", "Cobra +$1M extra al pasar por Salida siendo Gobernante."],
+    weak: ["Recibe -1 voto autom\xE1tico en el conteo de Debates de corte social/sindical."],
+    slogan: "Avanzar con todos."
+  },
+  frente: {
+    id: "frente",
+    name: "Frente Popular Unido",
+    short: "Frente Popular",
+    color: "#dc2626",
+    accent: "#f87171",
+    ideology: 1,
+    startMoney: 10,
+    passive: ["+1 Voto extra al ganar Debates o al jugar cartas que otorgan votos a todos."],
+    weak: ["Pierde -3 Votos por desgaste anual cuando es Gobernante (en lugar de -2)."],
+    slogan: "El pueblo manda."
+  },
+  orden: {
+    id: "orden",
+    name: "Orden y Tradici\xF3n",
+    short: "Orden y Tradici\xF3n",
+    color: "#1e293b",
+    accent: "#94a3b8",
+    ideology: 9,
+    startMoney: 10,
+    passive: ["Su l\xEDmite de Esc\xE1ndalo para ir al Tribunal sube a 6.", "Puede ignorar el efecto de 1 Crisis Nacional por ronda."],
+    weak: ["No puede negociar ni aceptar alianzas con jugadores que tengan 3 o m\xE1s fichas de Esc\xE1ndalo."],
+    slogan: "Firmeza y orden."
+  },
+  verde: {
+    id: "verde",
+    name: "Movimiento Futuro Verde",
+    short: "Futuro Verde",
+    color: "#16a34a",
+    accent: "#4ade80",
+    ideology: 3,
+    startMoney: 8,
+    passive: ["Gana +2 Votos al pasar por Salida si tiene 0 Esc\xE1ndalo.", "+1 Voto extra al comprar sectores de Salud, Educaci\xF3n o Energ\xEDa."],
+    weak: ["Empieza con $8M (en vez de $10M).", "Recibe +1 Esc\xE1ndalo adicional cada vez que juega una carta Roja."],
+    slogan: "Un pa\xEDs que respira."
+  },
+  libre: {
+    id: "libre",
+    name: "Coalici\xF3n Libre Mercado",
+    short: "Libre Mercado",
+    color: "#d97706",
+    accent: "#fbbf24",
+    ideology: 10,
+    startMoney: 13,
+    passive: ["Empieza con $13M.", "Paga la mitad de la tarifa (redondeado hacia abajo) al caer en sectores rivales."],
+    weak: ["Sus cartas Azules cuestan +$1M adicional si tiene 2 o m\xE1s fichas de Esc\xE1ndalo."],
+    slogan: "Menos Estado, m\xE1s futuro."
+  },
+  maquinaria: {
+    id: "maquinaria",
+    name: "Maquinaria Pragm\xE1tica",
+    short: "Maquinaria",
+    color: "#7c3aed",
+    accent: "#c4b5fd",
+    ideology: 6,
+    startMoney: 10,
+    passive: ["Una vez por ronda, al jugar una carta Roja, puede activar el modo Sigilo: oculta su identidad en el log y recibe -1 Esc\xE1ndalo (m\xEDnimo 1)."],
+    weak: ["Pierde -1 Voto al final de cada ronda si no gana la presidencia."],
+    slogan: "Lo que funciona, funciona."
+  }
+};
+const PARTY_IDS = ["alianza", "frente", "orden", "verde", "libre", "maquinaria"];
+const GROUPS = {
+  marron: { id: "marron", name: "Marr\xF3n", sector: "Servicios", color: "#a16207", icon: "g_servicios" },
+  celeste: { id: "celeste", name: "Celeste", sector: "Bienestar", color: "#38bdf8", icon: "g_bienestar" },
+  magenta: { id: "magenta", name: "Magenta", sector: "Educaci\xF3n", color: "#d946ef", icon: "g_educacion" },
+  naranja: { id: "naranja", name: "Naranja", sector: "Salud", color: "#f97316", icon: "g_salud" },
+  rojo: { id: "rojo", name: "Rojo", sector: "Medios", color: "#ef4444", icon: "g_medios" },
+  amarillo: { id: "amarillo", name: "Amarillo", sector: "Energ\xEDa", color: "#facc15", icon: "g_energia" },
+  verde: { id: "verde", name: "Verde", sector: "Seguridad", color: "#22c55e", icon: "g_seguridad" },
+  azul: { id: "azul", name: "Azul Marino", sector: "Finanzas", color: "#3b5bdb", icon: "g_finanzas" }
+};
+const TILES = [
+  { n: 1, type: "go", name: "Palacio de Gobierno", note: "Salida. Al pasar o caer cobras $3M ($4M si eres Gobernante)." },
+  { n: 2, type: "sector", name: "Red de Agua", group: "marron", cost: 2, fee: 1, votes: 1 },
+  { n: 3, type: "action", name: "Casilla de Acci\xF3n", note: "Roba 1 carta Azul o 1 carta Roja." },
+  { n: 4, type: "sector", name: "Transporte P\xFAblico", group: "marron", cost: 2, fee: 1, votes: 1 },
+  { n: 5, type: "debate", name: "Debate Nacional", note: "Debate con otro jugador; los dem\xE1s votan." },
+  { n: 6, type: "sector", name: "Vivienda Social", group: "celeste", cost: 3, fee: 1, votes: 1 },
+  { n: 7, type: "sector", name: "Parques y Urbanismo", group: "celeste", cost: 3, fee: 1, votes: 1 },
+  { n: 8, type: "tribunal", name: "Tribunal y Auditor\xEDa", note: "De visita no pasa nada. Con Esc\xE1ndalo m\xE1ximo vas directo aqu\xED." },
+  { n: 9, type: "sector", name: "Escuelas P\xFAblicas", group: "magenta", cost: 3, fee: 2, votes: 1 },
+  { n: 10, type: "sector", name: "Universidades", group: "magenta", cost: 4, fee: 2, votes: 2 },
+  { n: 11, type: "debate", name: "Debate Nacional", note: "Debate con otro jugador; los dem\xE1s votan." },
+  { n: 12, type: "sector", name: "Hospitales Generales", group: "naranja", cost: 4, fee: 2, votes: 2 },
+  { n: 13, type: "action", name: "Casilla de Acci\xF3n", note: "Roba 1 carta Azul o 1 carta Roja." },
+  { n: 14, type: "sector", name: "Industria Farmac\xE9utica", group: "naranja", cost: 4, fee: 2, votes: 2 },
+  { n: 15, type: "cumbre", name: "Cumbre de Coaliciones", note: "Limpia 1 Esc\xE1ndalo y negocia dinero o cartas con otro jugador." },
+  { n: 16, type: "sector", name: "Prensa y TV", group: "rojo", cost: 5, fee: 2, votes: 2, note: "Su due\xF1o obtiene +1 voto en los Debates que dispute." },
+  { n: 17, type: "sector", name: "Redes y Telecom", group: "rojo", cost: 5, fee: 2, votes: 2 },
+  { n: 18, type: "debate", name: "Debate Nacional", note: "Debate con otro jugador; los dem\xE1s votan." },
+  { n: 19, type: "sector", name: "Red El\xE9ctrica", group: "amarillo", cost: 5, fee: 3, votes: 2 },
+  { n: 20, type: "action", name: "Casilla de Acci\xF3n", note: "Roba 1 carta Azul o 1 carta Roja." },
+  { n: 21, type: "sector", name: "Energ\xEDas Renovables", group: "amarillo", cost: 5, fee: 3, votes: 2 },
+  { n: 22, type: "crisis", name: "Crisis Nacional", note: "El Gobernante actual resuelve una Crisis Nacional." },
+  { n: 23, type: "sector", name: "Polic\xEDa y Orden", group: "verde", cost: 6, fee: 3, votes: 2 },
+  { n: 24, type: "sector", name: "Fuerzas Armadas", group: "verde", cost: 6, fee: 3, votes: 2 },
+  { n: 25, type: "debate", name: "Debate Nacional", note: "Debate con otro jugador; los dem\xE1s votan." },
+  { n: 26, type: "action", name: "Casilla de Acci\xF3n", note: "Roba 1 carta Azul o 1 carta Roja." },
+  { n: 27, type: "sector", name: "Banca Central", group: "azul", cost: 7, fee: 4, votes: 3 },
+  { n: 28, type: "sector", name: "Comercio Exterior", group: "azul", cost: 8, fee: 4, votes: 3 }
+];
+const BOARD = 28;
+const PRENSA_IDX = 15;
+function tileCell(i) {
+  if (i <= 7) return { col: 7 - i, row: 7 };
+  if (i <= 14) return { col: 0, row: 7 - (i - 7) };
+  if (i <= 21) return { col: i - 14, row: 0 };
+  return { col: 7, row: i - 21 };
+}
+const groupIdx = (g) => TILES.map((t, i) => t.group === g ? i : -1).filter((i) => i >= 0);
+const CARD_LIST = [
+  // ---- Azules · Gestión Transparente
+  { key: "hospital", color: "blue", name: "Inauguraci\xF3n de Hospital", cost: 4, scandal: 0, target: "none", text: "+3 Votos (+1 extra si eres Gobernante)." },
+  { key: "transparencia", color: "blue", name: "Ley de Transparencia", cost: 2, scandal: 0, target: "none", text: "-2 Esc\xE1ndalo y +1 Voto." },
+  { key: "subsidio", color: "blue", name: "Subsidio al Transporte", cost: 3, scandal: 0, target: "none", text: "+2 Votos y avanzas gratis al siguiente sector libre o propio." },
+  { key: "becas", color: "blue", name: "Plan Nacional de Becas", cost: 3, scandal: 0, target: "none", text: "Todos ganan +1 Voto; t\xFA ganas +4 Votos." },
+  { key: "auditoria", color: "blue", name: "Auditor\xEDa Independiente", cost: 2, scandal: 0, target: "none", tag: "Escudo", text: "Anula la pr\xF3xima carta Roja jugada contra ti y suma +1 Esc\xE1ndalo al atacante." },
+  { key: "pacto", color: "blue", name: "Pacto de Gobernabilidad", cost: 2, scandal: 0, target: "rival", text: "T\xFA y un rival elegido ganan +2 Votos y +$1M." },
+  { key: "plebiscito", color: "blue", name: "Plebiscito Ciudadano", cost: 3, scandal: 0, target: "none", text: "Vota toda la mesa. Si gana \xABS\xED\xBB: t\xFA +4 Votos y los del S\xED +1. Si gana \xABNo\xBB: t\xFA -1 Voto." },
+  { key: "comision", color: "blue", name: "Comisi\xF3n de la Verdad", cost: 2, scandal: 0, target: "rivalScandal", text: "Un rival con 2+ Esc\xE1ndalo descarta 1 carta Roja al azar; t\xFA ganas +2 Votos." },
+  { key: "presupuesto", color: "blue", name: "Presupuesto Participativo", cost: 4, scandal: 0, target: "rival", text: "Ganas +3 Votos y das +2 Votos y +$1M a un rival." },
+  { key: "fuero", color: "blue", name: "Fuero a Denunciantes", cost: 1, scandal: 0, target: "none", tag: "Escudo", text: "1 ronda: reflejas el da\xF1o de votos de cartas Rojas hacia su atacante. Robas 1 Azul." },
+  // ---- Rojas · Corrupción
+  { key: "desvio", color: "red", name: "Desv\xEDo de Fondos", cost: 0, scandal: 2, target: "none", text: "+$5M y +2 Esc\xE1ndalo. Requiere ser Gobernante o tener 2 sectores." },
+  { key: "granja", color: "red", name: "Granja de Bots y Fake News", cost: 1, scandal: 1, target: "rival", text: "-3 Votos a un rival; +1 Esc\xE1ndalo." },
+  { key: "compra", color: "red", name: "Compra de Votos", cost: 3, scandal: 2, target: "none", text: "+5 Votos temporales solo para el conteo de las elecciones de esta ronda; +2 Esc\xE1ndalo." },
+  { key: "soborno", color: "red", name: "Soborno a Medios", cost: 2, scandal: 1, target: "none", text: "Inmunidad a perder votos durante esta ronda; +1 Esc\xE1ndalo." },
+  { key: "espionaje", color: "red", name: "Espionaje Pol\xEDtico", cost: 1, scandal: 1, target: "rival", text: "Roba 1 carta al azar de la mano de un rival; +1 Esc\xE1ndalo." },
+  { key: "chivo", color: "red", name: "Chivo Expiatorio", cost: 2, scandal: 1, target: "rival", text: "Transfiere hasta 2 de tus fichas de Esc\xE1ndalo a un rival y luego suma +1 Esc\xE1ndalo." },
+  { key: "sabotaje", color: "red", name: "Sabotaje de Campa\xF1a", cost: 2, scandal: 1, target: "rival", text: "El rival pierde su pr\xF3xima fase de estrategia (no juega cartas); +1 Esc\xE1ndalo." },
+  { key: "extorsion", color: "red", name: "Extorsi\xF3n Parlamentaria", cost: 0, scandal: 2, target: "rival", text: "El rival elige: pagarte $3M o perder -3 Votos; +2 Esc\xE1ndalo." },
+  { key: "caballo", color: "red", name: "Caballo de Troya", cost: 2, scandal: 1, target: "rival", text: "Robas 2 Votos directamente a un rival; +1 Esc\xE1ndalo." },
+  { key: "guerra", color: "red", name: "Guerra Sucia en Coalici\xF3n", cost: 1, scandal: 1, target: "governor", text: "El Gobernante actual pierde -3 Votos; +1 Esc\xE1ndalo." }
+];
+const CARD = Object.fromEntries(CARD_LIST.map((c) => [c.key, c]));
+const DEBATES = [
+  { key: "reforma", title: "Reforma Fiscal", a: { text: "+3 Votos y +$2M al Gobernante.", val: 3.5 }, b: { text: "+3 Votos y +$3M propios.", val: 4.5 } },
+  { key: "energia", title: "Crisis Energ\xE9tica", a: { text: "+3 Votos.", val: 3 }, b: { text: "+2 Votos y -1 Esc\xE1ndalo.", val: 3.2 } },
+  { key: "seguridad", title: "Seguridad vs Privacidad", a: { text: "+2 Votos y robas 1 carta.", val: 3.4 }, b: { text: "+4 Votos.", val: 4 } },
+  { key: "huelga", title: "Huelga en Salud", social: true, a: { text: "+3 Votos y -$2M.", val: 2 }, b: { text: "+3 Votos y -2 Votos al Gobernante.", val: 4 } },
+  { key: "rescate", title: "Rescate Bancario", a: { text: "+$4M y +1 Esc\xE1ndalo.", val: 1.6 }, b: { text: "+4 Votos y -$1M a todos.", val: 3.2 } },
+  { key: "ia", title: "Impuesto a la IA", a: { text: "+3 Votos.", val: 3 }, b: { text: "+2 Votos y robas 2 cartas Azules.", val: 4.2 } },
+  { key: "sustancias", title: "Sustancias Recreativas", social: false, a: { text: "+$4M y +1 Esc\xE1ndalo.", val: 1.4 }, b: { text: "+3 Votos y -1 Esc\xE1ndalo.", val: 3.8 } },
+  { key: "migratoria", title: "Crisis Migratoria", social: true, a: { text: "+2 Votos y +$2M.", val: 3 }, b: { text: "+3 Votos.", val: 3 } },
+  { key: "semana4", title: "Semana de 4 D\xEDas", social: true, a: { text: "+4 Votos y -$1M.", val: 3.5 }, b: { text: "+2 Votos y +$3M.", val: 3.5 } },
+  { key: "soberania", title: "Soberan\xEDa Digital", a: { text: "+2 Votos y el rival descarta 1 Roja.", val: 3.2 }, b: { text: "+3 Votos y robas 1 Roja.", val: 3.4 } }
+];
+const CRISES = [
+  { key: "gabinete", title: "Corrupci\xF3n en Gabinete", a: { text: "-3 Votos y -1 Esc\xE1ndalo.", val: -2.2 }, b: { text: "+$2M y +2 Esc\xE1ndalo.", val: -1.2 } },
+  { key: "apagon", title: "Apag\xF3n Energ\xE9tico", a: { text: "-$4M.", val: -2.4 }, b: { text: "-2 Votos propios y -1 Voto al segundo lugar.", val: -1.4 } },
+  { key: "paro", title: "Paro de Transportistas", a: { text: "-$3M.", val: -1.8 }, b: { text: "-3 Votos y +1 Voto a la oposici\xF3n.", val: -3.6 } },
+  { key: "fuga", title: "Fuga de Capitales", a: { text: "-$2M a todos y -2 Votos propios.", val: -2.6 }, b: { text: "-4 Votos propios.", val: -4 } },
+  { key: "brote", title: "Brote Viral", a: { text: "-$3M y +2 Votos.", val: -0.8 }, b: { text: "+$2M y 50% de probabilidad de -4 Votos.", val: -0.2 } },
+  { key: "espionajeint", title: "Espionaje Internacional", a: { text: "+$2M y +2 Votos al \xFAltimo lugar.", val: -0.5 }, b: { text: "+2 Esc\xE1ndalo.", val: -1.8 } }
+];
+const MAX_HAND = 6;
+const BASE_SCANDAL_LIMIT = 5;
+const PX_PAL = {
+  k: "#020617",
+  w: "#f8fafc",
+  y: "#eab308",
+  Y: "#fde68a",
+  o: "#f97316",
+  r: "#dc2626",
+  R: "#fca5a5",
+  b: "#2563eb",
+  B: "#93c5fd",
+  g: "#16a34a",
+  G: "#86efac",
+  p: "#7c3aed",
+  P: "#c4b5fd",
+  n: "#92400e",
+  s: "#64748b",
+  S: "#cbd5e1",
+  c: "#06b6d4",
+  C: "#a5f3fc",
+  m: "#d946ef",
+  d: "#1e293b",
+  t: "#d6b98a"
+};
+const SPRITE_SRC = {
+  crown: `
+........
+y..yy..y
+yy.yy.yy
+yyyyyyyy
+yryyyyry
+yyyyyyyy
+yoooooyy
+........`,
+  coin: `
+..oooo..
+.oyyyyo.
+oyyYYyyo
+oyYyyyyo
+oyYyyyyo
+oyyyyyyo
+.oyyyyo.
+..oooo..`,
+  vote: `
+...ww...
+...ww...
+.wwwwww.
+bbbbbbbb
+bBBBBBBb
+bBkkkkBb
+bBBBBBBb
+bbbbbbbb`,
+  flame: `
+...r....
+..rr....
+..rrr.r.
+.rrorrr.
+.rooorr.
+rrooyorr
+.rooyor.
+..rrrr..`,
+  star: `
+...yy...
+...yy...
+yyyyyyyy
+.yyyyyy.
+..yyyy..
+..yyyy..
+.yy..yy.
+yy....yy`,
+  shield: `
+.bbbbbb.
+bBBbbbbb
+bBBbbbbb
+bBbbbbbb
+bbbbbbbb
+.bbbbbb.
+..bbbb..
+...bb...`,
+  card: `
+bbbbb...
+bBwBb...
+bBBBbrrr
+bbbbRwRr
+..rRRRRr
+..rRwRRr
+..rRRRRr
+..rrrrrr`,
+  dot: `
+........
+..wwww..
+.wwwwww.
+.wwwwww.
+.wwwwww.
+.wwwwww.
+..wwww..
+........`,
+  // --- emblemas de partidos
+  e_alianza: `
+...bb...
+...bb...
+bbbbbbbb
+.bbBBbb.
+..bBBb..
+..bbbb..
+.bb..bb.
+bb....bb`,
+  e_frente: `
+......rr
+....rrRr
+..rrrrRr
+rrrrrrRr
+rrrrrrRr
+..rrrrRr
+..rr..rr
+..r.....`,
+  e_orden: `
+ssssssss
+sSSssSSs
+sSSssSSs
+ssssssss
+.sSSSSs.
+.sSSSSs.
+..sSSs..
+...ss...`,
+  e_verde: `
+......gg
+....gggg
+..gggGgg
+.gggGggg
+.ggGgggg
+gggGgggg
+gg.g....
+g.......`,
+  e_libre: `
+..nnnn..
+...nn...
+..oyyo..
+.oyykyo.
+.oyyyyo.
+.oykyyo.
+.oyyyyo.
+..oooo..`,
+  e_maquinaria: `
+...pp...
+.p.pp.p.
+.pppppp.
+pp....pp
+pp....pp
+.pppppp.
+.p.pp.p.
+...pp...`,
+  // --- tipos de casilla
+  t_go: `
+...yy...
+..yyyy..
+.yyyyyy.
+yyyyyyyy
+.y.yy.y.
+.y.yy.y.
+.y.yy.y.
+yyyyyyyy`,
+  t_tribunal: `
+..ssss..
+.sSSSSs.
+.sSSSSs.
+..ssss.n
+.....nn.
+...nn...
+..nn....
+.nn.....`,
+  t_cumbre: `
+.bb..rr.
+bbbbrrrr
+bbbbrrrr
+.bb..rr.
+.bb..rr.
+.bb..rr.
+bbbbrrrr
+bbbbrrrr`,
+  t_crisis: `
+...yy...
+..yyyy..
+..ykky..
+.yykkyy.
+.yykkyy.
+yyyyyyyy
+yyykkyyy
+yyyyyyyy`,
+  t_action: `
+bbbbb...
+bBwBb...
+bBBBbrrr
+bbbbRwRr
+..rRRRRr
+..rRwRRr
+..rRRRRr
+..rrrrrr`,
+  t_debate: `
+.wwwwww.
+wwwwwwww
+wkwkwkww
+wwwwwwww
+.wwwwww.
+..ww....
+.w......
+........`,
+  // --- sectores (uno por pareja de color)
+  g_servicios: `
+...cc...
+...cc...
+..cccc..
+..cCcc..
+.cCcccc.
+.ccccBc.
+..cccc..
+...cc...`,
+  g_bienestar: `
+...rr...
+..rrrr..
+.rrrrrr.
+rrrrrrrr
+.wwwwww.
+.wwkkww.
+.wwkkww.
+.wwwwww.`,
+  g_educacion: `
+.mmmmmm.
+mwwwwwwm
+mwkkkkwm
+mwwwwwwm
+mwkkkkwm
+mwwwwwwm
+mwwwwwwm
+.mmmmmm.`,
+  g_salud: `
+oooooooo
+ooowwooo
+ooowwooo
+owwwwwwo
+owwwwwwo
+ooowwooo
+ooowwooo
+oooooooo`,
+  g_medios: `
+.s....s.
+..s..s..
+rrrrrrrr
+rwwwwwwr
+rwBBBBwr
+rwBBBBwr
+rwwwwwwr
+rrrrrrrr`,
+  g_energia: `
+....yy..
+...yy...
+..yyy...
+.yyyyyy.
+...yyy..
+...yy...
+..yy....
+..y.....`,
+  g_seguridad: `
+.gggggg.
+gggwwggg
+gggwwggg
+gwwwwwwg
+gggwwggg
+gggwwggg
+.gggggg.
+..gggg..`,
+  g_finanzas: `
+...bb...
+..bbbb..
+.bbbbbb.
+bbbbbbbb
+.w.w.w.w
+.w.w.w.w
+.w.w.w.w
+bbbbbbbb`
+};
+const spriteCache = /* @__PURE__ */ new Map();
+function spriteUri(name) {
+  const hit = spriteCache.get(name);
+  if (hit) return hit;
+  const src = SPRITE_SRC[name];
+  if (!src) return "";
+  const rows = src.split("\n").filter((r) => r.length > 0);
+  const h = rows.length;
+  const w = Math.max(...rows.map((r) => r.length));
+  const grid = rows.map((r) => r.padEnd(w, "."));
+  const at = (x, y) => y >= 0 && y < h && x >= 0 && x < w ? grid[y][x] : ".";
+  const rects = [];
+  const W = w + 2;
+  const H = h + 2;
+  for (let y = -1; y <= h; y++) {
+    let x = -1;
+    while (x <= w) {
+      const c = at(x, y);
+      let color = null;
+      if (c !== ".") color = PX_PAL[c] ?? "#fff";
+      else if (at(x - 1, y) !== "." || at(x + 1, y) !== "." || at(x, y - 1) !== "." || at(x, y + 1) !== ".") color = PX_PAL.k;
+      if (!color) {
+        x++;
+        continue;
+      }
+      let len = 1;
+      const same = (xx) => {
+        const cc = at(xx, y);
+        let col = null;
+        if (cc !== ".") col = PX_PAL[cc] ?? "#fff";
+        else if (at(xx - 1, y) !== "." || at(xx + 1, y) !== "." || at(xx, y - 1) !== "." || at(xx, y + 1) !== ".") col = PX_PAL.k;
+        return col;
+      };
+      while (x + len <= w && same(x + len) === color) len++;
+      rects.push(`<rect x="${x + 1}" y="${y + 1}" width="${len}" height="1" fill="${color}"/>`);
+      x += len;
+    }
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">${rects.join("")}</svg>`;
+  const uri = "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+  spriteCache.set(name, uri);
+  return uri;
+}
+function Sprite(props) {
+  const size = props.size ?? 24;
+  return /* @__PURE__ */ React.createElement(
+    "img",
+    {
+      className: "pixel inline-block shrink-0 " + (props.className ?? ""),
+      src: spriteUri(props.name),
+      width: size,
+      height: size,
+      alt: props.title ?? "",
+      title: props.title,
+      draggable: false
+    }
+  );
+}
+let G = null;
+let PROMPT = null;
+let VER = 0;
+let TOKEN = 0;
+let SPEED = 1;
+let BOT_MS = 650;
+let PID = 0;
+const subs = /* @__PURE__ */ new Set();
+function emit() {
+  VER++;
+  if (globalThis.__onEmit) globalThis.__onEmit();
+  subs.forEach((f) => f());
+}
+function subscribe(f) {
+  subs.add(f);
+  return () => {
+    subs.delete(f);
+  };
+}
+function useVersion() {
+  return useSyncExternalStore(subscribe, () => VER);
+}
+class Aborted extends Error {
+}
+function sleep(ms) {
+  const t = TOKEN;
+  if (SPEED === 0) return t === TOKEN ? Promise.resolve() : Promise.reject(new Aborted());
+  return new Promise(
+    (res, rej) => setTimeout(() => {
+      if (t === TOKEN) res();
+      else rej(new Aborted());
+    }, ms * SPEED)
+  );
+}
+function ask(spec, bot) {
+  const t = TOKEN;
+  return new Promise((resolve, reject) => {
+    const auto = spec.auto ?? (spec.who >= 0 && G.players[spec.who].isBot);
+    const pr = { ...spec, id: ++PID, auto, show: spec.show ?? !auto, resolve: (v) => resolve(v) };
+    PROMPT = pr;
+    emit();
+    if (auto) {
+      const delayMs = spec.delay ?? BOT_MS;
+      sleep(delayMs).then(() => {
+        if (t !== TOKEN) return;
+        const v = bot ? bot() : void 0;
+        if (PROMPT === pr) PROMPT = null;
+        emit();
+        resolve(v);
+      }).catch(reject);
+    }
+  });
+}
+function answer(v) {
+  const pr = PROMPT;
+  if (!pr || pr.auto) return;
+  PROMPT = null;
+  emit();
+  pr.resolve(v);
+}
+const rnd = (n) => Math.floor(Math.random() * n);
+function shuffle(a) {
+  const r = [...a];
+  for (let i = r.length - 1; i > 0; i--) {
+    const j = rnd(i + 1);
+    [r[i], r[j]] = [r[j], r[i]];
+  }
+  return r;
+}
+const P = (id) => G.players[id];
+const nm = (p) => PARTIES[p.party].short;
+const limitOf = (p) => p.party === "orden" ? BASE_SCANDAL_LIMIT + 1 : BASE_SCANDAL_LIMIT;
+const isGov = (p) => G.governor === p.id;
+const humans = () => G.players.filter((x) => !x.isBot);
+const colorWord = (c) => c === "blue" ? "Azul" : "Roja";
+const ownedSectors = (pid) => G.owners.map((o, i) => o === pid ? i : -1).filter((i) => i >= 0);
+const ownsGroup = (pid, g) => groupIdx(g).every((i) => G.owners[i] === pid);
+const countMonopolies = (pid) => Object.keys(GROUPS).filter((g) => ownsGroup(pid, g)).length;
+function log(text, tone = "info") {
+  G.log.push({ id: ++G.logId, text, tone, round: G.round });
+  if (G.log.length > 400) G.log.shift();
+  emit();
+}
+async function announce(title, body, tone = "info", ms = 1500) {
+  G.banner = { title, body, tone };
+  emit();
+  await sleep(ms);
+  G.banner = null;
+  emit();
+}
+async function notice(p, title, body) {
+  if (p.isBot) return;
+  await ask({ kind: "notice", who: p.id, title, body, options: [{ id: "ok", label: "Continuar" }] }, () => "ok");
+}
+async function ackHuman(title, body) {
+  const h = humans()[0];
+  if (!h) return;
+  await ask({ kind: "notice", who: h.id, title, body, data: { inElection: true }, options: [{ id: "ok", label: "Continuar" }] }, () => "ok");
+}
+function changeVotes(p, n, o = {}) {
+  if (n >= 0) {
+    p.votes += n;
+    return n;
+  }
+  if (p.immuneRound === G.round) {
+    log(`${nm(p)} es inmune a perder votos esta ronda.`);
+    return 0;
+  }
+  if (o.red && o.src && o.src.id !== p.id && p.fueroLeft > 0) {
+    log(`Fuero a Denunciantes: el da\xF1o de votos rebota contra ${nm(o.src)}.`, "good");
+    changeVotes(o.src, n, {});
+    return 0;
+  }
+  const a = Math.min(p.votes, -n);
+  p.votes -= a;
+  return -a;
+}
+function fx(p, d, o = {}) {
+  const parts = [];
+  if (d.v) {
+    const a = changeVotes(p, d.v, o);
+    if (a !== 0) parts.push(`${a > 0 ? "+" : "-"}${Math.abs(a)} Votos`);
+  }
+  if (d.m) {
+    const before = p.money;
+    p.money = Math.max(0, p.money + d.m);
+    const a = p.money - before;
+    if (a !== 0) parts.push(`${a > 0 ? "+" : "-"}$${Math.abs(a)}M`);
+  }
+  if (d.s) {
+    const before = p.scandal;
+    p.scandal = Math.max(0, p.scandal + d.s);
+    const a = p.scandal - before;
+    if (a !== 0) parts.push(`${a > 0 ? "+" : "-"}${Math.abs(a)} Esc\xE1ndalo`);
+  }
+  if (parts.length && !o.quiet) log(`${o.label ?? nm(p)}: ${parts.join(", ")}.`, (d.v ?? 0) < 0 || (d.s ?? 0) > 0 || (d.m ?? 0) < 0 ? "bad" : "good");
+  else emit();
+}
+function drawFrom(color) {
+  if (G.decks[color].length === 0) {
+    G.decks[color] = shuffle(G.discards[color]);
+    G.discards[color] = [];
+  }
+  return G.decks[color].pop() ?? null;
+}
+function giveCard(p, color, quiet = false) {
+  const c = drawFrom(color);
+  if (!c) return null;
+  if (p.hand.length >= MAX_HAND) {
+    G.discards[color].push(c);
+    log(`${nm(p)} tiene la mano llena: descarta la carta robada.`);
+    return null;
+  }
+  p.hand.push(c);
+  if (!quiet) log(`${nm(p)} roba una carta ${colorWord(color)}.`);
+  emit();
+  return c;
+}
+function discardCard(c) {
+  G.discards[CARD[c.key].color].push(c);
+}
+function drawDebate() {
+  if (G.debateDeck.length === 0) G.debateDeck = shuffle(DEBATES);
+  return G.debateDeck.pop();
+}
+function drawCrisis() {
+  if (G.crisisDeck.length === 0) G.crisisDeck = shuffle(CRISES);
+  return G.crisisDeck.pop();
+}
+const canAlly = (a, b) => {
+  if (a.party === "orden" && b.scandal >= 3) return false;
+  if (b.party === "orden" && a.scandal >= 3) return false;
+  return true;
+};
+function createGame(cfg) {
+  const seats = cfg.seats.map((s) => ({ ...s, bot: cfg.mode === "sim" }));
+  if (cfg.mode === "solo") {
+    const used = new Set(cfg.seats.map((s) => s.party));
+    shuffle(PARTY_IDS.filter((x) => !used.has(x))).slice(0, 3).forEach((pt, i) => seats.push({ party: pt, name: `IA ${i + 1}`, bot: true }));
+  }
+  const g = {
+    mode: cfg.mode,
+    players: [],
+    round: 1,
+    total: cfg.years,
+    governor: null,
+    current: 0,
+    turnId: 0,
+    owners: Array(BOARD).fill(null),
+    decks: { blue: [], red: [] },
+    discards: { blue: [], red: [] },
+    debateDeck: shuffle(DEBATES),
+    crisisDeck: shuffle(CRISES),
+    log: [],
+    dice: { a: 1, b: 1, rolling: false },
+    banner: null,
+    election: null,
+    over: false,
+    uid: 0,
+    logId: 0,
+    extra: {}
+  };
+  for (const c of CARD_LIST) for (let k = 0; k < 2; k++) g.decks[c.color].push({ uid: ++g.uid, key: c.key });
+  g.decks.blue = shuffle(g.decks.blue);
+  g.decks.red = shuffle(g.decks.red);
+  seats.forEach((s, i) => {
+    const hand = [g.decks.blue.pop(), g.decks.blue.pop(), g.decks.red.pop(), g.decks.red.pop()];
+    g.players.push({
+      id: i,
+      name: s.name,
+      party: s.party,
+      isBot: s.bot,
+      money: PARTIES[s.party].startMoney,
+      votes: 5,
+      scandal: 0,
+      years: 0,
+      pos: 0,
+      hand,
+      inTribunal: false,
+      jailedTurn: -1,
+      shield: false,
+      fueroLeft: 0,
+      immuneRound: -1,
+      skipStrategy: false,
+      sigiloRound: -1,
+      crisisRound: -1,
+      tempVotes: 0
+    });
+  });
+  return g;
+}
+function startGame(cfg) {
+  TOKEN++;
+  PROMPT = null;
+  G = createGame(cfg);
+  emit();
+  runGame().catch((e) => {
+    if (!(e instanceof Aborted)) console.error(e);
+  });
+}
+function resetGame() {
+  TOKEN++;
+  PROMPT = null;
+  G = null;
+  emit();
+}
+async function runGame() {
+  log("Comienza la campa\xF1a. \xA1Que gane el mejor gobernante!", "gold");
+  await chooseFirstGovernor();
+  while (G.round <= G.total) {
+    await startOfYear();
+    for (let i = 0; i < G.players.length; i++) await playTurn(G.players[i]);
+    await holdElections();
+    if (G.round >= G.total) break;
+    G.round++;
+  }
+  G.over = true;
+  G.current = -1;
+  emit();
+}
+async function chooseFirstGovernor() {
+  const n = G.players.length;
+  G.dice = { a: 1, b: 0, rolling: true, single: true };
+  for (let i = 0; i < 10; i++) {
+    G.dice.a = 1 + rnd(n);
+    emit();
+    await sleep(80);
+  }
+  const idx = rnd(n);
+  G.dice = { a: idx + 1, b: 0, rolling: false, single: true };
+  G.governor = idx;
+  emit();
+  log(`El dado reparte la Banda Presidencial: ${nm(P(idx))} es el Gobernante del A\xF1o 1.`, "gold");
+  await announce("BANDA PRESIDENCIAL", `El dado cae en ${idx + 1}: ${PARTIES[P(idx).party].name} gobierna el A\xF1o 1`, "gold", 1800);
+  G.dice = { a: 1, b: 1, rolling: false };
+  emit();
+}
+async function startOfYear() {
+  log(`\u2014\u2014\u2014 A\xD1O ${G.round} de ${G.total} \u2014\u2014\u2014`, "gold");
+  for (const p of G.players) {
+    const m = countMonopolies(p.id);
+    if (m > 0) fx(p, { v: m }, { label: `${nm(p)} (Monopolio de sectores)` });
+  }
+  await announce(`A\xD1O ${G.round} / ${G.total}`, G.governor !== null ? `Gobierna ${PARTIES[P(G.governor).party].name}` : "La Banda Presidencial est\xE1 vacante", "gold", 1100);
+}
+async function playTurn(p) {
+  if (globalThis.__onTurn) globalThis.__onTurn();
+  G.current = p.id;
+  G.turnId++;
+  for (const x of G.players) if (x.fueroLeft > 0) x.fueroLeft--;
+  emit();
+  if (!p.isBot && humans().length > 1) {
+    await ask({ kind: "hotseat", who: p.id, title: `Turno de ${PARTIES[p.party].name}`, body: `Pasa el dispositivo a ${p.name}. Nadie m\xE1s debe ver su mano.`, options: [{ id: "ok", label: "Estoy listo" }] }, () => "ok");
+  }
+  log(`Turno de ${nm(p)}${isGov(p) ? " (Gobernante)" : ""}.`, "turn");
+  let skipMove = false;
+  if (p.inTribunal) {
+    if (p.money >= 3) {
+      p.money -= 3;
+      p.scandal = Math.min(p.scandal, 2);
+      p.inTribunal = false;
+      log(`${nm(p)} paga $3M de fianza y sale del Tribunal (Esc\xE1ndalo baja a ${p.scandal}).`, "info");
+    } else {
+      p.money += 2;
+      skipMove = true;
+      log(`${nm(p)} no puede pagar la fianza: pierde el movimiento y cobra $2M.`, "bad");
+      await announce("TRIBUNAL", `${nm(p)} no tiene para la fianza. Pierde el movimiento`, "bad", 1e3);
+    }
+    emit();
+  }
+  if (!skipMove) {
+    await ask({ kind: "roll", who: p.id }, () => "roll");
+    const steps = await rollDice();
+    log(`${nm(p)} lanza los dados: ${G.dice.a} + ${G.dice.b} = ${steps}.`);
+    await movePlayer(p, steps);
+    await landOn(p);
+  }
+  await checkTribunals();
+  await strategyPhase(p);
+  emit();
+}
+async function rollDice() {
+  G.dice = { a: 1, b: 1, rolling: true };
+  for (let i = 0; i < 9; i++) {
+    G.dice.a = 1 + rnd(6);
+    G.dice.b = 1 + rnd(6);
+    emit();
+    await sleep(70);
+  }
+  const a = 1 + rnd(6);
+  const b = 1 + rnd(6);
+  G.dice = { a, b, rolling: false };
+  emit();
+  await sleep(350);
+  return a + b;
+}
+async function movePlayer(p, steps) {
+  for (let i = 0; i < steps; i++) {
+    p.pos = (p.pos + 1) % BOARD;
+    emit();
+    await sleep(170);
+    if (p.pos === 0) passGo(p);
+  }
+}
+function passGo(p) {
+  let pay = isGov(p) ? 4 : 3;
+  if (isGov(p) && p.party === "alianza") pay += 1;
+  p.money += pay;
+  log(`${nm(p)} pasa por el Palacio de Gobierno y cobra $${pay}M.`, "good");
+  if (p.party === "verde" && p.scandal === 0) fx(p, { v: 2 }, { label: `${nm(p)} (Esc\xE1ndalo 0)` });
+  emit();
+}
+async function landOn(p) {
+  const t = TILES[p.pos];
+  switch (t.type) {
+    case "go":
+      log(`${nm(p)} cae en el Palacio de Gobierno.`);
+      break;
+    case "sector":
+      await resolveSector(p, p.pos);
+      break;
+    case "action":
+      await resolveAction(p);
+      break;
+    case "debate":
+      await runDebate(p);
+      break;
+    case "tribunal":
+      log(`${nm(p)} visita el Tribunal y Auditor\xEDa (sin efecto).`);
+      break;
+    case "cumbre":
+      await runCumbre(p);
+      break;
+    case "crisis":
+      await runCrisisTile(p);
+      break;
+  }
+  await checkTribunals();
+}
+async function checkTribunals() {
+  for (const p of G.players) {
+    if (!p.inTribunal && p.scandal >= limitOf(p)) await sendToTribunal(p);
+  }
+}
+async function sendToTribunal(p) {
+  p.inTribunal = true;
+  p.jailedTurn = G.turnId;
+  p.pos = 7;
+  const half = Math.floor(p.votes / 2);
+  const lost = -changeVotes(p, -half);
+  let extra = "";
+  if (G.governor === p.id) {
+    G.governor = null;
+    extra = " Pierde la Banda Presidencial.";
+  }
+  emit();
+  log(`TRIBUNAL: ${nm(p)} alcanza ${p.scandal} de Esc\xE1ndalo y va directo al Tribunal. Pierde ${lost} Votos.${extra}`, "bad");
+  await announce("TRIBUNAL Y AUDITOR\xCDA", `${PARTIES[p.party].name} va a juicio: pierde ${lost} Votos.${extra}`, "bad", 1700);
+}
+function feeFor(idx, payer) {
+  const t = TILES[idx];
+  const owner = G.owners[idx];
+  let fee = t.fee ?? 0;
+  if (owner !== null && ownsGroup(owner, t.group)) fee *= 2;
+  if (payer.party === "libre") fee = Math.floor(fee / 2);
+  return fee;
+}
+function buyVotes(p, idx) {
+  const t = TILES[idx];
+  let v = t.votes ?? 0;
+  if (p.party === "verde" && ["naranja", "magenta", "amarillo"].includes(t.group)) v += 1;
+  return v;
+}
+function takeSector(p, idx, how) {
+  G.owners[idx] = p.id;
+  const t = TILES[idx];
+  const v = buyVotes(p, idx);
+  fx(p, { v }, { label: `${nm(p)} (${t.name})`, quiet: false });
+  log(`${nm(p)} ${how} ${t.name}.`, "gold");
+  if (ownsGroup(p.id, t.group)) log(`\xA1${nm(p)} logra el Monopolio de ${GROUPS[t.group].sector}! Tarifa x2 y +1 Voto cada a\xF1o.`, "gold");
+  emit();
+}
+async function resolveSector(p, idx) {
+  const t = TILES[idx];
+  const owner = G.owners[idx];
+  if (owner === null) {
+    if (p.money < t.cost) {
+      log(`${nm(p)} no puede pagar ${t.name} ($${t.cost}M).`);
+      return;
+    }
+    const r = await ask(
+      {
+        kind: "choice",
+        who: p.id,
+        title: t.name,
+        body: `Sector libre (${GROUPS[t.group].sector}). Cuesta $${t.cost}M, cobra tarifa $${t.fee}M y da +${buyVotes(p, idx)} Votos.`,
+        options: [
+          { id: "buy", label: `Comprar por $${t.cost}M`, sub: `Quedar\xEDas con $${p.money - t.cost}M`, color: GROUPS[t.group].color },
+          { id: "skip", label: "No comprar", ghost: true }
+        ]
+      },
+      () => botWantsBuy(p, idx) ? "buy" : "skip"
+    );
+    if (r === "buy") {
+      p.money -= t.cost;
+      takeSector(p, idx, "compra");
+    }
+    return;
+  }
+  if (owner === p.id) {
+    log(`${nm(p)} visita su propio sector (${t.name}).`);
+    return;
+  }
+  const own = P(owner);
+  const fee = feeFor(idx, p);
+  const paid = Math.min(p.money, fee);
+  p.money -= paid;
+  own.money += paid;
+  log(`${nm(p)} paga $${paid}M de tarifa a ${nm(own)} por ${t.name}.`, "bad");
+  const short = fee - paid;
+  if (short > 0) {
+    fx(p, { v: -Math.min(3, short) }, { label: `${nm(p)} (deuda impaga)` });
+  }
+  emit();
+  const mono = ownsGroup(owner, t.group);
+  if (!mono && p.money >= t.cost) {
+    const total = fee + t.cost;
+    const r = await ask(
+      {
+        kind: "choice",
+        who: p.id,
+        title: "Compra Hostil",
+        body: `${t.name} pertenece a ${PARTIES[own.party].name}. Ya pagaste la tarifa; para qued\xE1rtelo pagas ${"$"}${t.cost}M m\xE1s al due\xF1o (total tarifa + costo original = $${total}M).`,
+        options: [
+          { id: "hostile", label: `Compra hostil: $${t.cost}M`, sub: `Recibes +${buyVotes(p, idx)} Votos`, color: "#dc2626" },
+          { id: "no", label: "Solo pagar tarifa", ghost: true }
+        ]
+      },
+      () => botWantsHostile(p, idx) ? "hostile" : "no"
+    );
+    if (r === "hostile") {
+      p.money -= t.cost;
+      own.money += t.cost;
+      takeSector(p, idx, `le arrebata a ${nm(own)} (compra hostil)`);
+    }
+  }
+}
+async function resolveAction(p) {
+  const r = await ask(
+    {
+      kind: "choice",
+      who: p.id,
+      title: "Casilla de Acci\xF3n",
+      body: "Roba 1 carta del mazo que prefieras.",
+      options: [
+        { id: "blue", label: "Carta Azul", sub: "Gesti\xF3n Transparente", color: "#2563eb" },
+        { id: "red", label: "Carta Roja", sub: "Corrupci\xF3n: poderosa pero suma Esc\xE1ndalo", color: "#dc2626" }
+      ]
+    },
+    () => botActionColor(p)
+  );
+  const c = giveCard(p, r);
+  if (c && !p.isBot) {
+    const d = CARD[c.key];
+    await notice(p, `Robaste: ${d.name}`, `${d.text}  (Costo $${d.cost}M)`);
+  }
+}
+function cardCost(p, def) {
+  let c = def.cost;
+  if (def.color === "blue") {
+    if (p.party === "alianza") c = Math.max(1, c - 1);
+    if (p.party === "libre" && p.scandal >= 2) c += 1;
+  }
+  return c;
+}
+function validTargets(p, def) {
+  const others = G.players.filter((x) => x.id !== p.id);
+  if (def.key === "pacto") return others.filter((x) => canAlly(p, x));
+  if (def.target === "rivalScandal") return others.filter((x) => x.scandal >= 2);
+  if (def.target === "rival") return others;
+  return [];
+}
+function nextFreeSector(p) {
+  for (let k = 1; k < BOARD; k++) {
+    const i = (p.pos + k) % BOARD;
+    if (TILES[i].type === "sector" && (G.owners[i] === null || G.owners[i] === p.id)) return i;
+  }
+  return null;
+}
+function cardIssue(p, def, lastMinute = false) {
+  const cost = cardCost(p, def);
+  if (p.money < cost) return `Cuesta $${cost}M`;
+  if (def.key === "desvio" && !(isGov(p) || ownedSectors(p.id).length >= 2)) return "Requiere ser Gobernante o tener 2 sectores";
+  if (def.key === "guerra" && (G.governor === null || G.governor === p.id)) return "No hay otro Gobernante al que atacar";
+  if (def.key === "subsidio" && lastMinute) return "No se puede en \xDAltima Hora";
+  if (def.key === "subsidio" && nextFreeSector(p) === null) return "No hay sector libre o propio";
+  if (def.key === "auditoria" && p.shield) return "Ya tienes un escudo activo";
+  if ((def.target === "rival" || def.target === "rivalScandal") && validTargets(p, def).length === 0) {
+    return def.key === "pacto" ? "Ning\xFAn rival acepta alianza contigo" : "Sin objetivo v\xE1lido";
+  }
+  return null;
+}
+async function strategyPhase(p) {
+  if (p.skipStrategy) {
+    p.skipStrategy = false;
+    log(`${nm(p)} sufre un Sabotaje de Campa\xF1a: no juega cartas este turno.`, "bad");
+    return;
+  }
+  let played = 0;
+  while (played < 2) {
+    if (p.jailedTurn === G.turnId) break;
+    const a = await ask({ kind: "strategy", who: p.id, data: { played } }, () => botStrategy(p));
+    if (!a || a.t === "end") break;
+    const ok = await playCard(p, a.uid);
+    if (ok) played++;
+    else if (p.isBot) break;
+  }
+}
+async function playCard(p, uid, lastMinute = false) {
+  const card = p.hand.find((c) => c.uid === uid);
+  if (!card) return false;
+  const def = CARD[card.key];
+  const issue = cardIssue(p, def, lastMinute);
+  if (issue) {
+    await notice(p, "No puedes jugarla", `${def.name}: ${issue}.`);
+    return false;
+  }
+  const cost = cardCost(p, def);
+  const tone = def.color === "blue" ? "#2563eb" : "#dc2626";
+  let target;
+  if (def.target === "rival" || def.target === "rivalScandal") {
+    const targets = validTargets(p, def);
+    const opts = targets.map((t) => ({ id: String(t.id), label: PARTIES[t.party].name, sub: `${t.votes} Votos \xB7 $${t.money}M \xB7 Esc\xE1ndalo ${t.scandal}`, color: PARTIES[t.party].accent }));
+    opts.push({ id: "cancel", label: "Cancelar", ghost: true });
+    const r = await ask({ kind: "choice", who: p.id, title: `${def.name} ($${cost}M)`, body: `${def.text}
+Elige objetivo:`, options: opts }, () => String(botTarget(p, def, targets).id));
+    if (r === "cancel") return false;
+    target = P(Number(r));
+  } else if (def.target === "governor") {
+    target = P(G.governor);
+    if (!p.isBot) {
+      const r = await ask({ kind: "choice", who: p.id, title: `${def.name} ($${cost}M)`, body: `${def.text}
+Objetivo: ${PARTIES[target.party].name}`, options: [{ id: "ok", label: "Jugar carta", color: tone }, { id: "cancel", label: "Cancelar", ghost: true }] }, () => "ok");
+      if (r === "cancel") return false;
+    }
+  } else if (!p.isBot) {
+    const r = await ask({ kind: "choice", who: p.id, title: `${def.name} ($${cost}M)`, body: def.text, options: [{ id: "ok", label: `Jugar carta \xB7 $${cost}M`, color: tone }, { id: "cancel", label: "Cancelar", ghost: true }] }, () => "ok");
+    if (r === "cancel") return false;
+  }
+  let scan = def.scandal;
+  let hidden = false;
+  if (def.color === "red") {
+    if (p.party === "maquinaria" && p.sigiloRound !== G.round) {
+      const use = await ask(
+        {
+          kind: "choice",
+          who: p.id,
+          title: "Modo Sigilo",
+          body: `Una vez por ronda puedes ocultar tu identidad en el log y recibir -1 Esc\xE1ndalo (m\xEDnimo 1). \xBFActivarlo para ${def.name}?`,
+          options: [{ id: "y", label: "Activar Sigilo", color: "#7c3aed" }, { id: "n", label: "No", ghost: true }]
+        },
+        () => scan >= 2 || p.scandal >= limitOf(p) - 3 ? "y" : "n"
+      );
+      if (use === "y") {
+        hidden = true;
+        p.sigiloRound = G.round;
+        scan = Math.max(1, scan - 1);
+      }
+    }
+    if (p.party === "verde") scan += 1;
+  }
+  p.money -= cost;
+  p.hand = p.hand.filter((c) => c.uid !== uid);
+  discardCard(card);
+  const who = hidden ? "Una fuerza oculta" : nm(p);
+  log(`${who} juega ${def.name}${target ? ` contra ${nm(target)}` : ""}.`, def.color === "blue" ? "blue" : "red");
+  emit();
+  await announce(def.color === "blue" ? "CARTA AZUL" : "CARTA ROJA", `${def.name}`, def.color === "blue" ? "info" : "bad", 900);
+  if (def.color === "red" && target && target.shield) {
+    target.shield = false;
+    log(`Auditor\xEDa Independiente de ${nm(target)} anula la carta. El atacante suma +1 Esc\xE1ndalo extra.`, "good");
+    fx(p, { s: scan + 1 }, { quiet: hidden });
+    await checkTribunals();
+    return true;
+  }
+  const ctx = { p, target, hidden, label: who };
+  await applyCard(def.key, ctx);
+  if (scan > 0) fx(p, { s: scan }, { quiet: hidden });
+  emit();
+  await checkTribunals();
+  return true;
+}
+async function applyCard(key, c) {
+  const { p, target: t } = c;
+  const others = G.players.filter((x) => x.id !== p.id);
+  switch (key) {
+    case "hospital":
+      fx(p, { v: 3 + (isGov(p) ? 1 : 0) });
+      break;
+    case "transparencia":
+      fx(p, { s: -2, v: 1 });
+      break;
+    case "subsidio": {
+      fx(p, { v: 2 });
+      const idx = nextFreeSector(p);
+      if (idx !== null) {
+        log(`${nm(p)} avanza gratis hasta ${TILES[idx].name}.`);
+        while (p.pos !== idx) {
+          p.pos = (p.pos + 1) % BOARD;
+          emit();
+          await sleep(150);
+          if (p.pos === 0) passGo(p);
+        }
+        await landOn(p);
+      }
+      break;
+    }
+    case "becas":
+      for (const o of others) fx(o, { v: 1 }, { quiet: true });
+      fx(p, { v: 4 + (p.party === "frente" ? 1 : 0) });
+      log("Plan Nacional de Becas: todos los dem\xE1s ganan +1 Voto.", "good");
+      break;
+    case "auditoria":
+      p.shield = true;
+      log(`${nm(p)} arma una Auditor\xEDa Independiente (anula la pr\xF3xima carta Roja contra \xE9l).`, "good");
+      break;
+    case "pacto":
+      fx(p, { v: 2, m: 1 });
+      fx(t, { v: 2, m: 1 });
+      break;
+    case "plebiscito":
+      await runPlebiscito(p);
+      break;
+    case "comision": {
+      const reds = t.hand.filter((x) => CARD[x.key].color === "red");
+      if (reds.length) {
+        const d = reds[rnd(reds.length)];
+        t.hand = t.hand.filter((x) => x.uid !== d.uid);
+        discardCard(d);
+        log(`${nm(t)} descarta ${CARD[d.key].name} por la Comisi\xF3n de la Verdad.`, "good");
+      } else log(`${nm(t)} no ten\xEDa cartas Rojas que descartar.`);
+      fx(p, { v: 2 });
+      break;
+    }
+    case "presupuesto":
+      fx(p, { v: 3 });
+      fx(t, { v: 2, m: 1 });
+      break;
+    case "fuero":
+      p.fueroLeft = G.players.length;
+      log(`${nm(p)} activa Fuero a Denunciantes por 1 ronda.`, "good");
+      giveCard(p, "blue");
+      break;
+    case "desvio":
+      fx(p, { m: 5 }, { quiet: c.hidden });
+      break;
+    case "granja":
+      fx(t, { v: -3 }, { src: p, red: true });
+      break;
+    case "compra":
+      p.tempVotes += 5;
+      if (!c.hidden) log(`${nm(p)} acumula +5 Votos temporales para el conteo de esta ronda.`, "bad");
+      break;
+    case "soborno":
+      p.immuneRound = G.round;
+      if (!c.hidden) log(`${nm(p)} es inmune a perder votos durante esta ronda.`, "bad");
+      break;
+    case "espionaje": {
+      if (t.hand.length === 0) {
+        log(`${nm(t)} no tiene cartas que robar.`);
+      } else if (p.hand.length >= MAX_HAND) {
+        log(`${c.label} no tiene espacio en la mano.`);
+      } else {
+        const s = t.hand[rnd(t.hand.length)];
+        t.hand = t.hand.filter((x) => x.uid !== s.uid);
+        p.hand.push(s);
+        log(`${c.label} roba una carta de la mano de ${nm(t)}.`, "bad");
+      }
+      break;
+    }
+    case "chivo": {
+      const n = Math.min(2, p.scandal);
+      p.scandal -= n;
+      t.scandal += n;
+      log(`${c.label} transfiere ${n} ficha(s) de Esc\xE1ndalo a ${nm(t)}.`, "bad");
+      break;
+    }
+    case "sabotaje":
+      t.skipStrategy = true;
+      log(`${nm(t)} perder\xE1 su pr\xF3xima fase de estrategia.`, "bad");
+      break;
+    case "extorsion": {
+      const canPay = t.money >= 3;
+      const r = await ask(
+        {
+          kind: "choice",
+          who: t.id,
+          title: "Extorsi\xF3n Parlamentaria",
+          body: `${c.label} te extorsiona: pagas $3M o pierdes 3 Votos.`,
+          options: [{ id: "pay", label: "Pagar $3M", disabled: !canPay, color: "#d97706" }, { id: "votes", label: "Perder 3 Votos", color: "#dc2626" }]
+        },
+        () => canPay && (t.votes < 6 || t.money >= 7) ? "pay" : "votes"
+      );
+      if (r === "pay" && canPay) {
+        fx(t, { m: -3 });
+        fx(p, { m: 3 }, { quiet: c.hidden });
+      } else fx(t, { v: -3 }, { src: p, red: true });
+      break;
+    }
+    case "caballo": {
+      if (t.immuneRound === G.round) {
+        log(`${nm(t)} es inmune a perder votos esta ronda.`);
+      } else if (t.fueroLeft > 0) {
+        log(`Fuero a Denunciantes: el robo rebota contra ${nm(p)}.`, "good");
+        changeVotes(p, -2);
+      } else {
+        const a = Math.min(2, t.votes);
+        t.votes -= a;
+        p.votes += a;
+        log(`${c.label} roba ${a} Votos a ${nm(t)}.`, "bad");
+      }
+      break;
+    }
+    case "guerra":
+      fx(t, { v: -3 }, { src: p, red: true });
+      break;
+  }
+}
+async function runPlebiscito(p) {
+  const yes = [p];
+  let no = 0;
+  for (const v of G.players) {
+    if (v.id === p.id) continue;
+    const r = await ask(
+      {
+        kind: "choice",
+        who: v.id,
+        title: "Plebiscito Ciudadano",
+        body: `${PARTIES[p.party].name} convoca un plebiscito: \xBFapoyas su propuesta?`,
+        options: [{ id: "y", label: "S\xCD", color: "#16a34a" }, { id: "n", label: "NO", color: "#dc2626" }]
+      },
+      () => botPlebiscito(v, p)
+    );
+    if (r === "y") yes.push(v);
+    else no++;
+    log(`${nm(v)} vota ${r === "y" ? "S\xCD" : "NO"} en el plebiscito.`);
+  }
+  if (yes.length > no) {
+    log(`Plebiscito: gana el S\xCD (${yes.length} a ${no}).`, "good");
+    fx(p, { v: 4 });
+    for (const v of yes) if (v.id !== p.id) fx(v, { v: 1 }, { quiet: true });
+    log(`Los votantes del S\xCD ganan +1 Voto.`, "good");
+  } else {
+    log(`Plebiscito: gana el NO (${no} a ${yes.length}).`, "bad");
+    fx(p, { v: -1 });
+  }
+}
+async function drawAny(p) {
+  const r = await ask(
+    {
+      kind: "choice",
+      who: p.id,
+      title: "Roba una carta",
+      body: "\xBFDe qu\xE9 mazo?",
+      options: [{ id: "blue", label: "Carta Azul", color: "#2563eb" }, { id: "red", label: "Carta Roja", color: "#dc2626" }]
+    },
+    () => botActionColor(p)
+  );
+  giveCard(p, r);
+}
+const DEBATE_FX = {
+  reforma: [
+    ({ w }) => {
+      fx(w, { v: 3 });
+      if (G.governor !== null) fx(P(G.governor), { m: 2 }, { label: `${nm(P(G.governor))} (Gobernante)` });
+    },
+    ({ w }) => fx(w, { v: 3, m: 3 })
+  ],
+  energia: [({ w }) => fx(w, { v: 3 }), ({ w }) => fx(w, { v: 2, s: -1 })],
+  seguridad: [
+    async ({ w }) => {
+      fx(w, { v: 2 });
+      await drawAny(w);
+    },
+    ({ w }) => fx(w, { v: 4 })
+  ],
+  huelga: [
+    ({ w }) => fx(w, { v: 3, m: -2 }),
+    ({ w }) => {
+      fx(w, { v: 3 });
+      if (G.governor !== null) fx(P(G.governor), { v: -2 }, { label: `${nm(P(G.governor))} (Gobernante)` });
+    }
+  ],
+  rescate: [
+    ({ w }) => fx(w, { m: 4, s: 1 }),
+    ({ w }) => {
+      fx(w, { v: 4 });
+      for (const x of G.players) fx(x, { m: -1 }, { quiet: true });
+      log("Rescate Bancario: todos pierden $1M.", "bad");
+    }
+  ],
+  ia: [
+    ({ w }) => fx(w, { v: 3 }),
+    ({ w }) => {
+      fx(w, { v: 2 });
+      giveCard(w, "blue");
+      giveCard(w, "blue");
+    }
+  ],
+  sustancias: [({ w }) => fx(w, { m: 4, s: 1 }), ({ w }) => fx(w, { v: 3, s: -1 })],
+  migratoria: [({ w }) => fx(w, { v: 2, m: 2 }), ({ w }) => fx(w, { v: 3 })],
+  semana4: [({ w }) => fx(w, { v: 4, m: -1 }), ({ w }) => fx(w, { v: 2, m: 3 })],
+  soberania: [
+    ({ w, l }) => {
+      fx(w, { v: 2 });
+      const reds = l.hand.filter((x) => CARD[x.key].color === "red");
+      if (reds.length) {
+        const d = reds[rnd(reds.length)];
+        l.hand = l.hand.filter((x) => x.uid !== d.uid);
+        discardCard(d);
+        log(`${nm(l)} descarta ${CARD[d.key].name}.`, "bad");
+      }
+    },
+    ({ w }) => {
+      fx(w, { v: 3 });
+      giveCard(w, "red");
+    }
+  ]
+};
+async function runDebate(p) {
+  const d = drawDebate();
+  await announce("DEBATE NACIONAL", d.title, "info", 1100);
+  const others = G.players.filter((x) => x.id !== p.id);
+  const rivalId = await ask(
+    {
+      kind: "choice",
+      who: p.id,
+      title: `Debate: ${d.title}`,
+      body: "Elige a tu rival de debate.",
+      options: others.map((o) => ({ id: String(o.id), label: PARTIES[o.party].name, sub: `${o.votes} Votos \xB7 Esc\xE1ndalo ${o.scandal}`, color: PARTIES[o.party].accent }))
+    },
+    () => String(botDebateRival(p).id)
+  );
+  const rival = P(Number(rivalId));
+  const post = await ask(
+    {
+      kind: "choice",
+      who: p.id,
+      title: `Debate: ${d.title}`,
+      body: `Elige tu postura. ${PARTIES[rival.party].short} defender\xE1 la contraria.`,
+      options: [{ id: "A", label: "Postura A", sub: d.a.text }, { id: "B", label: "Postura B", sub: d.b.text }]
+    },
+    () => d.a.val >= d.b.val ? "A" : "B"
+  );
+  const sides = [
+    { pid: p.id, post },
+    { pid: rival.id, post: post === "A" ? "B" : "A" }
+  ];
+  log(`Debate \xAB${d.title}\xBB: ${nm(p)} (postura ${post}) vs ${nm(rival)} (postura ${sides[1].post}).`, "gold");
+  const voters = G.players.filter((x) => x.id !== p.id && x.id !== rival.id);
+  const humanVoter = voters.some((v) => !v.isBot);
+  const picked = await ask({ kind: "debateVote", who: -1, auto: !humanVoter, show: true, delay: 1700, data: { d, sides, voters: voters.map((v) => v.id), seconds: 30 } }, () => ({})) ?? {};
+  const tally = [0, 0];
+  for (const v of voters) {
+    const vote = picked[v.id] ?? botDebateVote(v, sides);
+    tally[vote]++;
+    log(`${nm(v)} vota por ${nm(P(sides[vote].pid))}.`);
+  }
+  if (voters.length === 0) {
+    for (let i = 0; i < 3; i++) {
+      const w0 = P(sides[0].pid).votes + 1;
+      const w1 = P(sides[1].pid).votes + 1;
+      tally[Math.random() < w0 / (w0 + w1) ? 0 : 1]++;
+    }
+    log("Con solo dos partidos, la Opini\xF3n P\xFAblica (3 votos) decide el debate.");
+  }
+  if (G.owners[PRENSA_IDX] !== null) {
+    const si = sides.findIndex((s) => s.pid === G.owners[PRENSA_IDX]);
+    if (si >= 0) {
+      tally[si]++;
+      log(`Prensa y TV aporta +1 voto a ${nm(P(sides[si].pid))}.`);
+    }
+  }
+  if (d.social) {
+    sides.forEach((s, i) => {
+      if (P(s.pid).party === "alianza") {
+        tally[i]--;
+        log("Alianza del Progreso sufre -1 voto en un debate de corte social/sindical.");
+      }
+    });
+  }
+  let wi = 0;
+  if (tally[1] > tally[0]) wi = 1;
+  else if (tally[1] === tally[0]) wi = P(sides[1].pid).votes > P(sides[0].pid).votes ? 1 : 0;
+  const w = P(sides[wi].pid);
+  const l = P(sides[1 - wi].pid);
+  log(`Resultado del debate: ${tally[0]} a ${tally[1]}. Gana ${nm(w)}.`, "gold");
+  await announce("DEBATE: RESULTADO", `Gana ${PARTIES[w.party].name} (${Math.max(...tally)}-${Math.min(...tally)})`, "gold", 1400);
+  fx(w, { v: 3 + (w.party === "frente" ? 1 : 0) }, { label: `${nm(w)} (ganador)` });
+  fx(l, { v: -1 }, { label: `${nm(l)} (perdedor)` });
+  const idx = sides[wi].post === "A" ? 0 : 1;
+  log(`Efecto de la postura ${sides[wi].post}: ${idx === 0 ? d.a.text : d.b.text}`, "gold");
+  await DEBATE_FX[d.key][idx]({ w, l });
+  emit();
+}
+const byVotes = () => [...G.players].sort((a, b) => b.votes - a.votes);
+const CRISIS_FX = {
+  gabinete: [({ g }) => fx(g, { v: -3, s: -1 }), ({ g }) => fx(g, { m: 2, s: 2 })],
+  apagon: [
+    ({ g }) => fx(g, { m: -4 }),
+    ({ g }) => {
+      fx(g, { v: -2 });
+      const second = byVotes()[1];
+      if (second) fx(second, { v: -1 });
+    }
+  ],
+  paro: [
+    ({ g }) => fx(g, { m: -3 }),
+    ({ g }) => {
+      fx(g, { v: -3 });
+      for (const x of G.players) if (x.id !== g.id) fx(x, { v: 1 }, { quiet: true });
+      log("La oposici\xF3n gana +1 Voto cada uno.", "info");
+    }
+  ],
+  fuga: [
+    ({ g }) => {
+      for (const x of G.players) fx(x, { m: -2 }, { quiet: true });
+      log("Fuga de Capitales: todos pierden $2M.", "bad");
+      fx(g, { v: -2 });
+    },
+    ({ g }) => fx(g, { v: -4 })
+  ],
+  brote: [
+    ({ g }) => fx(g, { m: -3, v: 2 }),
+    ({ g }) => {
+      fx(g, { m: 2 });
+      if (Math.random() < 0.5) {
+        log("El brote se complica (50%)\u2026", "bad");
+        fx(g, { v: -4 });
+      } else log("El brote se controla (50%): sin p\xE9rdida de votos.", "good");
+    }
+  ],
+  espionajeint: [
+    ({ g }) => {
+      fx(g, { m: 2 });
+      const min = Math.min(...G.players.map((x) => x.votes));
+      const lasts = G.players.filter((x) => x.votes === min);
+      fx(lasts[rnd(lasts.length)], { v: 2 }, { label: `${nm(lasts[0])} (\xFAltimo lugar)` });
+    },
+    ({ g }) => fx(g, { s: 2 })
+  ]
+};
+async function runCrisisTile(p) {
+  if (G.governor === null) {
+    log(`${nm(p)} cae en Crisis Nacional, pero no hay Gobernante: la crisis se disipa.`);
+    return;
+  }
+  const gov = P(G.governor);
+  const c = drawCrisis();
+  log(`CRISIS NACIONAL: ${c.title}. Debe resolverla ${nm(gov)}.`, "bad");
+  await announce("CRISIS NACIONAL", `${c.title} \xB7 golpea a ${PARTIES[gov.party].name}`, "bad", 1500);
+  const opts = [
+    { id: "A", label: "Opci\xF3n A", sub: c.a.text, color: "#7c3aed" },
+    { id: "B", label: "Opci\xF3n B", sub: c.b.text, color: "#7c3aed" }
+  ];
+  if (gov.party === "orden" && gov.crisisRound !== G.round) opts.push({ id: "ignore", label: "Ignorar la crisis", sub: "Pasiva de Orden y Tradici\xF3n (1 por ronda)", color: "#94a3b8" });
+  const r = await ask({ kind: "choice", who: gov.id, title: `Crisis: ${c.title}`, body: "Como Gobernante debes resolverla. Elige una opci\xF3n.", options: opts }, () => botCrisis(gov, c, opts.length > 2));
+  if (r === "ignore") {
+    gov.crisisRound = G.round;
+    log(`${nm(gov)} ignora la crisis gracias a su pasiva.`, "good");
+    return;
+  }
+  log(`${nm(gov)} elige la opci\xF3n ${r}: ${r === "A" ? c.a.text : c.b.text}`, "bad");
+  await CRISIS_FX[c.key][r === "A" ? 0 : 1]({ g: gov });
+}
+async function runCumbre(p) {
+  if (p.scandal > 0) fx(p, { s: -1 }, { label: `${nm(p)} (Cumbre de Coaliciones)` });
+  else log(`${nm(p)} asiste a la Cumbre de Coaliciones (sin Esc\xE1ndalo que limpiar).`);
+  if (p.isBot) return;
+  const partners = G.players.filter((x) => x.id !== p.id && canAlly(p, x));
+  if (partners.length === 0) {
+    await notice(p, "Cumbre de Coaliciones", "Ning\xFAn partido acepta negociar contigo por las alianzas bloqueadas (Orden y Tradici\xF3n).");
+    return;
+  }
+  const offer = await ask({ kind: "trade", who: p.id, data: { partners: partners.map((x) => x.id) } }, () => null);
+  if (!offer) return;
+  const q = P(offer.partner);
+  const giveCards = p.hand.filter((c) => offer.giveCards.includes(c.uid));
+  const summary = `${PARTIES[p.party].name} te propone:
+Te da: $${offer.giveMoney}M${giveCards.length ? " + " + giveCards.map((c) => CARD[c.key].name).join(", ") : ""}
+A cambio de: $${offer.askMoney}M${offer.askCards ? ` + ${offer.askCards} carta(s) al azar de tu mano` : ""}.`;
+  let ok;
+  if (q.isBot) ok = botAcceptsTrade(q, p, offer, giveCards);
+  else ok = await ask({ kind: "choice", who: q.id, title: "Propuesta de Negociaci\xF3n", body: summary, options: [{ id: "y", label: "Aceptar", color: "#16a34a" }, { id: "n", label: "Rechazar", color: "#dc2626" }] }, () => "n") === "y";
+  if (!ok) {
+    log(`${nm(q)} rechaza la propuesta de ${nm(p)}.`);
+    await notice(p, "Propuesta rechazada", `${PARTIES[q.party].name} rechaz\xF3 la negociaci\xF3n.`);
+    return;
+  }
+  const take = shuffle(q.hand).slice(0, offer.askCards);
+  const valid = p.money >= offer.giveMoney && q.money >= offer.askMoney && p.hand.length - giveCards.length + take.length <= MAX_HAND && q.hand.length - take.length + giveCards.length <= MAX_HAND;
+  if (!valid) {
+    log("La negociaci\xF3n no pudo concretarse (dinero o mano insuficiente).", "bad");
+    await notice(p, "Negociaci\xF3n fallida", "No hay dinero suficiente o la mano quedar\xEDa por encima del m\xE1ximo de 6.");
+    return;
+  }
+  p.money += offer.askMoney - offer.giveMoney;
+  q.money += offer.giveMoney - offer.askMoney;
+  p.hand = p.hand.filter((c) => !giveCards.includes(c)).concat(take);
+  q.hand = q.hand.filter((c) => !take.includes(c)).concat(giveCards);
+  log(`Alianza cerrada: ${nm(p)} y ${nm(q)} intercambian dinero/cartas.`, "gold");
+  emit();
+}
+function rotateFrom(start) {
+  const n = G.players.length;
+  return Array.from({ length: n }, (_, i) => G.players[(start + i) % n]);
+}
+async function holdElections() {
+  G.current = -1;
+  const el = { stage: "wear", msg: "", counts: {}, shown: {}, winner: null };
+  G.election = el;
+  emit();
+  await sleep(400);
+  if (G.governor !== null) {
+    const g = P(G.governor);
+    const wear = g.party === "frente" ? 3 : 2;
+    el.msg = `Desgaste del poder: ${PARTIES[g.party].name} (Gobernante) pierde ${wear} Votos.`;
+    emit();
+    fx(g, { v: -wear }, { label: `${nm(g)} (desgaste anual)` });
+  } else el.msg = "No hay Gobernante: sin desgaste.";
+  emit();
+  await sleep(1100);
+  el.stage = "lastminute";
+  el.msg = "\xDAltima Hora: cada partido puede jugar 1 carta de su mano antes del conteo.";
+  emit();
+  for (const p of rotateFrom(G.governor ?? 0)) {
+    const playable = p.hand.filter((c) => !cardIssue(p, CARD[c.key], true));
+    if (playable.length === 0) continue;
+    const opts = playable.map((c) => {
+      const d = CARD[c.key];
+      return { id: String(c.uid), label: d.name, sub: `$${cardCost(p, d)}M \xB7 ${d.text}`, color: d.color === "blue" ? "#2563eb" : "#dc2626" };
+    });
+    opts.push({ id: "pass", label: "Pasar", ghost: true });
+    const r = await ask({ kind: "choice", who: p.id, title: "\xDAltima Hora", body: `${PARTIES[p.party].name}: \xBFjuegas una carta antes del conteo? (Votos ${p.votes}${p.tempVotes ? ` + ${p.tempVotes} temporales` : ""})`, options: opts }, () => botLastMinute(p));
+    if (r !== "pass") {
+      let ok = await playCard(p, Number(r), true);
+      if (!ok && !p.isBot) {
+        const r2 = await ask({ kind: "choice", who: p.id, title: "\xDAltima Hora", body: "No se jug\xF3 la carta. \xBFQuieres intentar otra?", options: opts }, () => "pass");
+        if (r2 !== "pass") ok = await playCard(p, Number(r2), true);
+      }
+    }
+  }
+  el.stage = "count";
+  el.msg = "Escrutinio de las urnas\u2026";
+  for (const p of G.players) {
+    el.counts[p.id] = p.votes + p.tempVotes;
+    el.shown[p.id] = 0;
+  }
+  emit();
+  await sleep(500);
+  const max = Math.max(...Object.values(el.counts));
+  const step = Math.max(1, Math.ceil(max / 24));
+  for (let s = 0; s < max; s += step) {
+    for (const p of G.players) el.shown[p.id] = Math.min(el.counts[p.id], (el.shown[p.id] ?? 0) + step);
+    emit();
+    await sleep(140);
+  }
+  for (const p of G.players) el.shown[p.id] = el.counts[p.id];
+  emit();
+  await sleep(500);
+  const ranking = [...G.players].sort((a, b) => el.counts[b.id] - el.counts[a.id] || a.scandal - b.scandal || b.votes - a.votes || b.money - a.money || a.id - b.id);
+  const win = ranking[0];
+  G.governor = win.id;
+  win.years += 1;
+  el.winner = win.id;
+  el.stage = "result";
+  el.msg = `${PARTIES[win.party].name} gana las elecciones del A\xF1o ${G.round} con ${el.counts[win.id]} votos y recibe la Banda Presidencial (+1 A\xF1o Gobernado).`;
+  log(`ELECCIONES: ${nm(win)} gana con ${el.counts[win.id]} votos. +1 A\xF1o Gobernado (${win.years}).`, "gold");
+  for (const p of G.players) {
+    p.tempVotes = 0;
+    if (p.party === "maquinaria" && p.id !== win.id) fx(p, { v: -1 }, { label: `${nm(p)} (no gana la presidencia)` });
+  }
+  emit();
+  await sleep(600);
+  await ackHuman(`A\xF1o ${G.round}: \xA1${PARTIES[win.party].name}!`, el.msg);
+  G.election = null;
+  emit();
+}
+function standings() {
+  return [...G.players].sort((a, b) => b.years - a.years || a.scandal - b.scandal || b.votes - a.votes || b.money - a.money || a.id - b.id);
+}
+function leaderOf(excludeId) {
+  const list = G.players.filter((x) => x.id !== excludeId);
+  if (!list.length) return null;
+  return [...list].sort((a, b) => b.votes + b.tempVotes - (a.votes + a.tempVotes) || a.scandal - b.scandal)[0];
+}
+const lastRound = () => G.round >= G.total;
+function botWantsBuy(p, idx) {
+  const t = TILES[idx];
+  if (p.money < t.cost) return false;
+  const left = p.money - t.cost;
+  const mates = groupIdx(t.group).filter((i) => i !== idx);
+  const completes = mates.every((i) => G.owners[i] === p.id);
+  const blocks = mates.some((i) => G.owners[i] !== null && G.owners[i] !== p.id);
+  if (completes) return true;
+  if (blocks && left < 3) return false;
+  return left >= 2 || (t.votes ?? 0) >= 2 && left >= 1;
+}
+function botWantsHostile(p, idx) {
+  const t = TILES[idx];
+  const left = p.money - t.cost;
+  const mates = groupIdx(t.group).filter((i) => i !== idx);
+  const completes = mates.every((i) => G.owners[i] === p.id);
+  return completes ? left >= 0 : left >= 4 && (t.votes ?? 0) >= 2;
+}
+function botActionColor(p) {
+  const reds = p.hand.filter((c) => CARD[c.key].color === "red").length;
+  const blues = p.hand.length - reds;
+  if (p.scandal >= limitOf(p) - 2) return "blue";
+  if (blues <= 1) return "blue";
+  if (reds === 0 && p.scandal <= 1) return "red";
+  return Math.random() < 0.4 ? "red" : "blue";
+}
+function botTarget(p, def, targets) {
+  const sortedWeak = [...targets].sort((a, b) => a.votes - b.votes);
+  const sortedStrong = [...targets].sort((a, b) => b.votes + b.tempVotes - (a.votes + a.tempVotes));
+  if (def.key === "pacto" || def.key === "presupuesto") return sortedWeak[0];
+  if (def.key === "comision") return [...targets].sort((a, b) => b.scandal - a.scandal)[0];
+  if (def.key === "espionaje") return [...targets].sort((a, b) => b.hand.length - a.hand.length)[0];
+  if (def.key === "extorsion") return [...targets].sort((a, b) => b.money + b.votes - (a.money + a.votes))[0];
+  if (def.key === "chivo") return [...targets].sort((a, b) => a.scandal - b.scandal || b.votes - a.votes)[0];
+  return sortedStrong[0];
+}
+function scoreCard(p, def) {
+  const lim = limitOf(p);
+  const gain = def.color === "red" ? def.scandal + (p.party === "verde" ? 1 : 0) : 0;
+  const margin = lastRound() ? 0 : 1;
+  if (def.color === "red" && def.key !== "chivo" && p.scandal + gain > lim - margin) return -9;
+  if (def.key === "chivo" && p.scandal < 2) return -9;
+  const cost = cardCost(p, def);
+  if (cost > 0 && p.money - cost < 1) return -9;
+  const gov = G.governor !== null ? P(G.governor) : null;
+  const leader = leaderOf(p.id);
+  let s = 0;
+  switch (def.key) {
+    case "hospital":
+      s = 3 + (isGov(p) ? 1 : 0);
+      break;
+    case "transparencia":
+      s = p.scandal >= 2 ? 2 * Math.min(2, p.scandal) + 1 : p.scandal === 1 ? 2 : 0.5;
+      break;
+    case "subsidio":
+      s = 2.4;
+      break;
+    case "becas":
+      s = 4 - (G.players.length - 1) * 0.55;
+      break;
+    case "auditoria":
+      s = 1.6;
+      break;
+    case "pacto":
+      s = 2.2;
+      break;
+    case "plebiscito":
+      s = 1.9;
+      break;
+    case "comision":
+      s = 2.8;
+      break;
+    case "presupuesto":
+      s = 2.1;
+      break;
+    case "fuero":
+      s = 1.5;
+      break;
+    case "desvio":
+      s = p.money <= 5 ? 3.4 : 1.1;
+      break;
+    case "granja":
+      s = 3.4 + (leader && leader.votes >= p.votes ? 0.6 : 0);
+      break;
+    case "compra":
+      s = -9;
+      break;
+    // se reserva para Última Hora
+    case "soborno":
+      s = isGov(p) ? 2.4 : 0.3;
+      break;
+    case "espionaje":
+      s = 1.6;
+      break;
+    case "chivo":
+      s = 2.5 * Math.min(2, p.scandal) / 1.4;
+      break;
+    case "sabotaje":
+      s = 1.4;
+      break;
+    case "extorsion":
+      s = 4.2;
+      break;
+    case "caballo":
+      s = 4.6;
+      break;
+    case "guerra":
+      s = gov && leader && gov.id === leader.id ? 4 : 2.8;
+      break;
+  }
+  if (leader && leader.votes + leader.tempVotes - p.votes >= 2 && ["granja", "caballo", "guerra", "extorsion", "sabotaje", "espionaje"].includes(def.key)) {
+    const aimsAtLeader = def.key === "guerra" ? gov?.id === leader.id : true;
+    if (aimsAtLeader) s += 1.6;
+  }
+  return s - cost * 0.32 - gain * 0.55;
+}
+function botStrategy(p) {
+  let best = null;
+  for (const c of p.hand) {
+    const def = CARD[c.key];
+    if (cardIssue(p, def)) continue;
+    const sc = scoreCard(p, def);
+    if (sc > 1.3 && (!best || sc > best.score)) best = { uid: c.uid, score: sc };
+  }
+  return best ? { t: "card", uid: best.uid } : { t: "end" };
+}
+function botLastMinute(p) {
+  const counts = (x) => x.votes + x.tempVotes;
+  const topOther = Math.max(...G.players.filter((x) => x.id !== p.id).map(counts));
+  const mine = counts(p);
+  const compra = p.hand.find((c) => c.key === "compra");
+  if (compra && !cardIssue(p, CARD.compra, true) && p.scandal + 2 + (p.party === "verde" ? 1 : 0) <= limitOf(p) - 1 && mine <= topOther && mine + 5 > topOther) return String(compra.uid);
+  let best = null;
+  for (const c of p.hand) {
+    const def = CARD[c.key];
+    if (def.key === "compra" || cardIssue(p, def, true)) continue;
+    if (def.color === "red" && def.key !== "granja" && def.key !== "caballo" && def.key !== "guerra") continue;
+    const sc = scoreCard(p, def);
+    if (sc > 2.2 && (!best || sc > best.score)) best = { uid: c.uid, score: sc };
+  }
+  return best ? String(best.uid) : "pass";
+}
+function botDebateRival(p) {
+  const others = G.players.filter((x) => x.id !== p.id);
+  return leaderOf(p.id) ?? others[0];
+}
+function botDebateVote(v, sides) {
+  const iv = PARTIES[v.party].ideology;
+  const leader = leaderOf();
+  const score = sides.map((s) => {
+    const x = P(s.pid);
+    let sc = -Math.abs(PARTIES[x.party].ideology - iv) + Math.random() * 2.2;
+    if (leader && x.id === leader.id) sc -= 1.6;
+    sc -= x.scandal * 0.35;
+    return sc;
+  });
+  return score[1] > score[0] ? 1 : 0;
+}
+function botPlebiscito(v, caster) {
+  const leader = leaderOf();
+  let p = 0.55 - Math.abs(PARTIES[v.party].ideology - PARTIES[caster.party].ideology) * 0.04;
+  if (leader && caster.id === leader.id) p -= 0.25;
+  return Math.random() < p ? "y" : "n";
+}
+function botCrisis(gov, c, canIgnore) {
+  if (canIgnore) return "ignore";
+  let a = c.a.val;
+  let b = c.b.val;
+  if (gov.money < 4 && /-\$/.test(c.a.text)) a -= 2;
+  if (gov.money < 4 && /-\$/.test(c.b.text)) b -= 2;
+  if (gov.votes <= 4 && /-\d+ Votos/.test(c.a.text)) a -= 1.5;
+  if (gov.votes <= 4 && /-\d+ Votos/.test(c.b.text)) b -= 1.5;
+  if (gov.scandal >= limitOf(gov) - 2 && /\+\d Escándalo/.test(c.a.text)) a -= 5;
+  if (gov.scandal >= limitOf(gov) - 2 && /\+\d Escándalo/.test(c.b.text)) b -= 5;
+  return a >= b ? "A" : "B";
+}
+function cardValueForTrade(c) {
+  return CARD[c.key].color === "blue" ? 1.6 : 1.3;
+}
+function botAcceptsTrade(q, p, o, given) {
+  if (!canAlly(q, p)) return false;
+  const gets = o.giveMoney + given.reduce((s, c) => s + cardValueForTrade(c), 0);
+  const gives = o.askMoney + o.askCards * 1.5;
+  if (q.money - o.askMoney < 1) return false;
+  if (q.hand.length - o.askCards + given.length > MAX_HAND) return false;
+  if (o.askCards > q.hand.length) return false;
+  const leader = leaderOf();
+  if (leader && leader.id === p.id && gets - gives < 2) return false;
+  return gets >= gives + 0.5 || gets >= gives && Math.random() < 0.5;
+}
+const px = "font-px";
+const tileIcon = (t) => t.group ? GROUPS[t.group].icon : "t_" + t.type;
+const partyColorOf = (p) => PARTIES[p.party].color;
+const partyAccentOf = (p) => PARTIES[p.party].accent;
+function Emblem(props) {
+  const d = PARTIES[props.party];
+  const s = props.size ?? 24;
+  if (!props.box) return /* @__PURE__ */ React.createElement(Sprite, { name: "e_" + props.party, size: s, title: d.name });
+  return /* @__PURE__ */ React.createElement("span", { className: "inline-grid place-items-center shrink-0 border-2 border-slate-950", style: { width: s + 8, height: s + 8, background: d.color, boxShadow: "2px 2px 0 #020617" } }, /* @__PURE__ */ React.createElement(Sprite, { name: "e_" + props.party, size: s }));
+}
+function PartyTag(props) {
+  const d = PARTIES[props.p.party];
+  return /* @__PURE__ */ React.createElement("span", { className: "inline-flex items-center gap-1.5" }, /* @__PURE__ */ React.createElement(Emblem, { party: props.p.party, size: props.small ? 14 : 18, box: true }), /* @__PURE__ */ React.createElement("span", { style: { color: d.accent } }, d.name));
+}
+const PIPS = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function Die(props) {
+  return /* @__PURE__ */ React.createElement("div", { className: "w-12 h-12 bg-slate-100 border-[3px] border-slate-950 grid grid-cols-3 grid-rows-3 p-1 gap-0.5 " + (props.rolling ? "die-roll" : ""), style: { boxShadow: "3px 3px 0 #020617" } }, Array.from({ length: 9 }, (_, i) => /* @__PURE__ */ React.createElement("span", { key: i, className: "m-auto block w-2.5 h-2.5 " + (PIPS[props.v]?.includes(i) ? "bg-slate-900" : "") })));
+}
+function TileView(props) {
+  const { i } = props;
+  const t = TILES[i];
+  const { col, row } = tileCell(i);
+  const owner = G.owners[i];
+  const here = G.players.filter((p) => p.pos === i);
+  const corner = i === 0 || i === 7 || i === 14 || i === 21;
+  const g = t.group ? GROUPS[t.group] : null;
+  const band = g ? g.color : t.type === "tribunal" ? "#64748b" : t.type === "crisis" ? "#7c3aed" : t.type === "cumbre" ? "#0ea5e9" : t.type === "go" ? "#eab308" : t.type === "debate" ? "#eab308" : "#334155";
+  const current = G.current >= 0 && G.players[G.current]?.pos === i;
+  const price = t.type === "sector" ? `$${t.cost}M` : "";
+  return /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      onClick: () => props.onClick(i),
+      className: "relative flex flex-col min-w-0 min-h-0 overflow-hidden border-2 text-left transition-colors hover:brightness-125 " + (corner ? "bg-slate-700" : "bg-slate-800"),
+      style: { gridColumn: col + 1, gridRow: row + 1, borderColor: current ? "#eab308" : "#020617", boxShadow: current ? "inset 0 0 0 2px #eab308" : "inset 0 0 0 1px #334155" },
+      title: t.name
+    },
+    /* @__PURE__ */ React.createElement("div", { className: "h-[7px] sm:h-[10px] w-full flex items-center px-[2px]", style: { background: band } }, /* @__PURE__ */ React.createElement("span", { className: px + " text-[6px] sm:text-[7px] text-slate-950" }, t.n)),
+    /* @__PURE__ */ React.createElement("div", { className: "flex-1 flex flex-col items-center justify-start gap-0 px-[1px] pt-[1px] min-h-0" }, /* @__PURE__ */ React.createElement(Sprite, { name: tileIcon(t), size: 22, className: "tile-icon" }), /* @__PURE__ */ React.createElement("div", { className: "hidden sm:block text-center text-[13px] leading-[0.9] text-slate-200 line-clamp-2 mt-[1px]" }, t.name), price && /* @__PURE__ */ React.createElement("div", { className: "hidden sm:block text-[13px] leading-none text-amber-300" }, price)),
+    owner !== null && /* @__PURE__ */ React.createElement("div", { className: "absolute left-0 right-0 bottom-0 h-[5px]", style: { background: partyAccentOf(G.players[owner]) } }),
+    here.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "absolute inset-x-0 bottom-[5px] flex flex-wrap-reverse justify-center gap-[1px]" }, here.map((p) => /* @__PURE__ */ React.createElement("span", { key: p.id, className: "inline-grid place-items-center border-2 border-white " + (G.current === p.id ? "pawn-active" : ""), style: { width: 20, height: 20, background: partyColorOf(p), boxShadow: "1px 1px 0 #020617" }, title: nm(p) }, /* @__PURE__ */ React.createElement(Sprite, { name: "e_" + p.party, size: 13 }))))
+  );
+}
+function Board(props) {
+  return /* @__PURE__ */ React.createElement("div", { className: "relative mx-auto w-full max-w-[800px] aspect-square" }, /* @__PURE__ */ React.createElement("div", { className: "absolute inset-0 grid gap-0 px-box !p-0 bg-slate-950", style: { gridTemplateColumns: "repeat(8,minmax(0,1fr))", gridTemplateRows: "repeat(8,minmax(0,1fr))" } }, TILES.map((_, i) => /* @__PURE__ */ React.createElement(TileView, { key: i, i, onClick: props.onTile })), /* @__PURE__ */ React.createElement("div", { className: "min-w-0 min-h-0 p-1", style: { gridColumn: "2 / 8", gridRow: "2 / 8" } }, props.children)));
+}
+function LogView() {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
+  }, [G.log.length]);
+  const toneCls = { info: "text-slate-300", good: "text-emerald-300", bad: "text-rose-300", gold: "text-amber-300", turn: "text-sky-300 border-t border-slate-700 pt-1 mt-1", blue: "text-blue-300", red: "text-red-300" };
+  return /* @__PURE__ */ React.createElement("div", { ref, className: "flex-1 min-h-0 overflow-y-auto bg-slate-950/70 border-2 border-slate-950 px-2 py-1 text-[16px] leading-[1.1] log-scroll" }, G.log.slice(-80).map((l) => /* @__PURE__ */ React.createElement("div", { key: l.id, className: toneCls[l.tone] ?? "text-slate-300" }, l.text)));
+}
+function DeckStack(props) {
+  return /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1" }, /* @__PURE__ */ React.createElement("span", { className: "inline-block w-4 h-5 border-2 border-slate-950", style: { background: props.color, boxShadow: "2px 2px 0 #020617" } }), /* @__PURE__ */ React.createElement("span", { className: "text-[14px] leading-none text-slate-300" }, props.label, " ", /* @__PURE__ */ React.createElement("b", { className: "text-white" }, props.n)));
+}
+function CenterPanel() {
+  const pr = PROMPT;
+  const cur = G.current >= 0 ? G.players[G.current] : null;
+  const myRoll = pr && pr.kind === "roll" && !pr.auto;
+  const myStrat = pr && pr.kind === "strategy" && !pr.auto;
+  const gov = G.governor !== null ? G.players[G.governor] : null;
+  return /* @__PURE__ */ React.createElement("div", { className: "relative h-full flex flex-col gap-1.5 bg-slate-900 border-[3px] border-slate-950 p-2", style: { boxShadow: "inset 0 0 0 2px #1e293b" } }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-2 flex-wrap" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[9px] sm:text-[10px] text-amber-300" }, "A\xD1O ", G.round, "/", G.total), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1 text-[15px] leading-none text-slate-300" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 16 }), gov ? /* @__PURE__ */ React.createElement("span", { style: { color: partyAccentOf(gov) } }, nm(gov)) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "Vacante"))), /* @__PURE__ */ React.createElement("div", { className: "flex gap-3 flex-wrap" }, /* @__PURE__ */ React.createElement(DeckStack, { label: "Azul", n: G.decks.blue.length, color: "#2563eb" }), /* @__PURE__ */ React.createElement(DeckStack, { label: "Roja", n: G.decks.red.length, color: "#dc2626" }), /* @__PURE__ */ React.createElement(DeckStack, { label: "Debates", n: G.debateDeck.length, color: "#eab308" }), /* @__PURE__ */ React.createElement(DeckStack, { label: "Crisis", n: G.crisisDeck.length, color: "#7c3aed" })), /* @__PURE__ */ React.createElement(LogView, null), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 justify-between flex-wrap" }, /* @__PURE__ */ React.createElement("div", { className: "flex gap-1.5 items-center" }, /* @__PURE__ */ React.createElement(Die, { v: G.dice.a, rolling: G.dice.rolling }), !G.dice.single && /* @__PURE__ */ React.createElement(Die, { v: G.dice.b, rolling: G.dice.rolling }), !G.dice.rolling && !G.dice.single && /* @__PURE__ */ React.createElement("span", { className: px + " text-[10px] text-amber-300 ml-1" }, G.dice.a + G.dice.b)), /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-[150px] text-right" }, myRoll ? /* @__PURE__ */ React.createElement("button", { className: "px-btn w-full", onClick: () => answer("roll") }, "Lanzar dados") : myStrat ? /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-1 items-end" }, /* @__PURE__ */ React.createElement("div", { className: "text-[15px] leading-none text-slate-300" }, "Estrategia: juega hasta 2 cartas (", pr.data?.played ?? 0, "/2)"), /* @__PURE__ */ React.createElement("button", { className: "px-btn", onClick: () => answer({ t: "end" }) }, "Terminar turno")) : /* @__PURE__ */ React.createElement("div", { className: "text-[16px] text-slate-400 leading-tight" }, cur ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Turno de ", /* @__PURE__ */ React.createElement("b", { style: { color: partyAccentOf(cur) } }, nm(cur)), cur.isBot ? " (IA)\u2026" : "\u2026") : "Elecciones en curso\u2026"))), G.banner && /* @__PURE__ */ React.createElement("div", { className: "absolute inset-0 z-20 grid place-items-center bg-slate-950/60 pointer-events-none" }, /* @__PURE__ */ React.createElement("div", { className: "banner-in px-box px-4 py-3 text-center max-w-[92%]", style: { borderColor: "#020617", background: G.banner.tone === "bad" ? "#7f1d1d" : G.banner.tone === "gold" ? "#713f12" : "#1e3a8a" } }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[10px] sm:text-[12px] text-amber-300 mb-1" }, G.banner.title), /* @__PURE__ */ React.createElement("div", { className: "text-[19px] leading-tight text-white" }, G.banner.body))));
+}
+function Stat(props) {
+  return /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1 bg-slate-950/60 border-2 border-slate-950 px-1.5 py-0.5", title: props.title }, /* @__PURE__ */ React.createElement(Sprite, { name: props.icon, size: 16 }), /* @__PURE__ */ React.createElement("span", { className: "text-[20px] leading-none " + (props.tone ?? "text-white") }, props.value));
+}
+function PlayerCard(props) {
+  const p = props.p;
+  const d = PARTIES[p.party];
+  const gov = G.governor === p.id;
+  const lim = limitOf(p);
+  const active = G.current === p.id;
+  const sectors = ownedSectors(p.id);
+  return /* @__PURE__ */ React.createElement("div", { className: "px-box p-2 relative " + (active ? "ring-gold" : ""), style: { borderLeft: `10px solid ${d.color === "#1e293b" ? "#94a3b8" : d.color}` } }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement(Emblem, { party: p.party, size: 22, box: true }), /* @__PURE__ */ React.createElement("div", { className: "min-w-0 flex-1" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5" }, /* @__PURE__ */ React.createElement("span", { className: px + " text-[9px] leading-tight truncate", style: { color: d.accent } }, d.short), gov && /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 18, title: "Gobernante con la Banda Presidencial" }), p.inTribunal && /* @__PURE__ */ React.createElement(Sprite, { name: "t_tribunal", size: 18, title: "En el Tribunal" })), /* @__PURE__ */ React.createElement("div", { className: "text-[15px] leading-none text-slate-400" }, p.isBot ? "IA" : p.name, active ? " \xB7 en turno" : "")), /* @__PURE__ */ React.createElement("div", { className: "text-right", title: "A\xF1os Gobernados" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1 justify-end" }, /* @__PURE__ */ React.createElement(Sprite, { name: "star", size: 16 }), /* @__PURE__ */ React.createElement("span", { className: px + " text-[12px] text-amber-300" }, p.years)))), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-1 mt-1.5" }, /* @__PURE__ */ React.createElement(Stat, { icon: "coin", value: `$${p.money}M`, title: "Presupuesto" }), /* @__PURE__ */ React.createElement(Stat, { icon: "vote", value: p.votes + (p.tempVotes ? `+${p.tempVotes}` : ""), title: "Votos (Popularidad)" }), /* @__PURE__ */ React.createElement(Stat, { icon: "card", value: p.hand.length, title: "Cartas en mano" })), /* @__PURE__ */ React.createElement("div", { className: "mt-1.5 flex items-center gap-1.5" }, /* @__PURE__ */ React.createElement(Sprite, { name: "flame", size: 16, title: "Esc\xE1ndalo" }), /* @__PURE__ */ React.createElement("div", { className: "flex gap-[3px] flex-1" }, Array.from({ length: lim }, (_, i) => /* @__PURE__ */ React.createElement("span", { key: i, className: "h-3.5 flex-1 border-2 border-slate-950", style: { background: i < p.scandal ? i >= lim - 2 ? "#ef4444" : "#f97316" : "#0f172a" } }))), /* @__PURE__ */ React.createElement("span", { className: "text-[16px] leading-none text-slate-300" }, p.scandal, "/", lim)), (sectors.length > 0 || p.shield || p.fueroLeft > 0 || p.immuneRound === G.round || p.skipStrategy) && /* @__PURE__ */ React.createElement("div", { className: "mt-1.5 flex flex-wrap items-center gap-1" }, sectors.map((i) => /* @__PURE__ */ React.createElement("span", { key: i, className: "w-3.5 h-3.5 border-2 border-slate-950", style: { background: GROUPS[TILES[i].group].color }, title: TILES[i].name })), p.shield && /* @__PURE__ */ React.createElement(Sprite, { name: "shield", size: 16, title: "Auditor\xEDa Independiente armada" }), p.fueroLeft > 0 && /* @__PURE__ */ React.createElement("span", { className: "text-[13px] bg-emerald-900 px-1 border border-slate-950" }, "Fuero"), p.immuneRound === G.round && /* @__PURE__ */ React.createElement("span", { className: "text-[13px] bg-amber-900 px-1 border border-slate-950" }, "Inmune"), p.skipStrategy && /* @__PURE__ */ React.createElement("span", { className: "text-[13px] bg-rose-900 px-1 border border-slate-950" }, "Sabotaje")));
+}
+function CardView(props) {
+  const { def } = props;
+  const blue = def.color === "blue";
+  const head = blue ? "#2563eb" : "#dc2626";
+  const dim = !!props.issue;
+  return /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      onClick: props.onClick,
+      disabled: !props.clickable,
+      title: props.issue ?? "Jugar carta",
+      className: "game-card text-left shrink-0 border-[3px] border-slate-950 flex flex-col " + (props.clickable && !dim ? "hover:-translate-y-2 cursor-pointer " : "") + (dim ? "opacity-60 " : ""),
+      style: { width: props.mini ? 140 : 152, minHeight: props.mini ? 150 : 178, background: "#f1f5f9", boxShadow: "3px 3px 0 #020617", color: "#0f172a" }
+    },
+    /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between px-1.5 py-1", style: { background: head, color: "white" } }, /* @__PURE__ */ React.createElement("span", { className: px + " text-[7px] leading-tight" }, blue ? "AZUL" : "ROJA", def.tag ? ` \xB7 ${def.tag.toUpperCase()}` : ""), /* @__PURE__ */ React.createElement("span", { className: "inline-flex items-center gap-0.5 bg-slate-950 px-1" }, /* @__PURE__ */ React.createElement(Sprite, { name: "coin", size: 12 }), /* @__PURE__ */ React.createElement("span", { className: "text-[16px] leading-none text-amber-300" }, props.cost))),
+    /* @__PURE__ */ React.createElement("div", { className: px + " text-[8px] leading-[1.35] px-1.5 pt-1.5" }, def.name),
+    /* @__PURE__ */ React.createElement("div", { className: "px-1.5 pb-1 pt-1 text-[15px] leading-[1.05] flex-1" }, def.text),
+    def.color === "red" && /* @__PURE__ */ React.createElement("div", { className: "px-1.5 pb-1 flex items-center gap-1 text-[14px] text-red-700" }, /* @__PURE__ */ React.createElement(Sprite, { name: "flame", size: 12 }), "+", def.scandal, " Esc\xE1ndalo"),
+    props.issue && /* @__PURE__ */ React.createElement("div", { className: "bg-slate-800 text-rose-200 text-[13px] px-1 leading-tight" }, props.issue)
+  );
+}
+function HandPanel(props) {
+  const pr = PROMPT;
+  const v = props.viewer;
+  if (!v) return null;
+  const canPlay = !!pr && pr.kind === "strategy" && !pr.auto && pr.who === v.id;
+  return /* @__PURE__ */ React.createElement("div", { className: "px-box p-2 mt-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-1.5" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[9px] text-amber-300" }, "MANO \xB7 ", PARTIES[v.party].short.toUpperCase()), /* @__PURE__ */ React.createElement("div", { className: "text-[15px] text-slate-400" }, props.hidden ? "Mano oculta" : `${v.hand.length}/${MAX_HAND} cartas \xB7 Presupuesto $${v.money}M`)), props.hidden ? /* @__PURE__ */ React.createElement("div", { className: "text-slate-500 text-[17px] py-6 text-center" }, "Las cartas se muestran en el turno de cada jugador.") : v.hand.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "text-slate-500 text-[17px] py-6 text-center" }, "No tienes cartas. Cae en una Casilla de Acci\xF3n para robar.") : /* @__PURE__ */ React.createElement("div", { className: "flex gap-2 overflow-x-auto pb-2 pt-2 px-1" }, v.hand.map((c) => {
+    const def = CARD[c.key];
+    const issue = cardIssue(v, def);
+    return /* @__PURE__ */ React.createElement(CardView, { key: c.uid, def, cost: cardCost(v, def), issue, clickable: canPlay, onClick: () => answer({ t: "card", uid: c.uid }) });
+  })));
+}
+function Overlay(props) {
+  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 grid place-items-center bg-slate-950/75 p-3 overflow-y-auto", style: { zIndex: props.z ?? 50 } }, /* @__PURE__ */ React.createElement("div", { className: "modal-in px-box bg-slate-800 p-4 max-h-[94vh] overflow-y-auto " + (props.wide ? "w-[min(820px,96vw)]" : "w-[min(560px,96vw)]") }, props.children));
+}
+function DeciderBadge(props) {
+  if (props.who < 0) return null;
+  const p = G.players[props.who];
+  return /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-2 text-[17px]" }, /* @__PURE__ */ React.createElement(Emblem, { party: p.party, size: 18, box: true }), /* @__PURE__ */ React.createElement("span", { style: { color: partyAccentOf(p) } }, PARTIES[p.party].name), /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "decide", p.isBot ? "" : ` \xB7 ${p.name}`));
+}
+function ChoiceModal(props) {
+  const { pr } = props;
+  return /* @__PURE__ */ React.createElement(Overlay, { z: 60 }, /* @__PURE__ */ React.createElement(DeciderBadge, { who: pr.who }), /* @__PURE__ */ React.createElement("h2", { className: px + " text-[12px] text-amber-300 mb-2 leading-relaxed" }, pr.title), pr.body && /* @__PURE__ */ React.createElement("p", { className: "text-[19px] leading-tight text-slate-200 whitespace-pre-line mb-3" }, pr.body), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2" }, (pr.options ?? []).map((o) => /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      key: o.id,
+      disabled: o.disabled,
+      onClick: () => answer(o.id),
+      className: "opt text-left border-[3px] border-slate-950 px-3 py-2 " + (o.ghost ? "bg-slate-700" : "bg-slate-900"),
+      style: { boxShadow: "3px 3px 0 #020617", borderLeft: `10px solid ${o.ghost ? "#475569" : o.color ?? "#eab308"}` }
+    },
+    /* @__PURE__ */ React.createElement("div", { className: px + " text-[10px] leading-relaxed text-white" }, o.label),
+    o.sub && /* @__PURE__ */ React.createElement("div", { className: "text-[17px] leading-tight text-slate-300 mt-0.5" }, o.sub)
+  ))));
+}
+function DebateModal(props) {
+  const { pr } = props;
+  const d = pr.data.d;
+  const sides = pr.data.sides;
+  const voters = pr.data.voters;
+  const humanVoters = voters.filter((v) => !G.players[v].isBot);
+  const [votes, setVotes] = useState({});
+  const [left, setLeft] = useState(pr.data.seconds);
+  const done = useRef(false);
+  const finish = () => {
+    if (done.current) return;
+    done.current = true;
+    answer(votes);
+  };
+  const votesRef = useRef(votes);
+  votesRef.current = votes;
+  useEffect(() => {
+    if (pr.auto) return;
+    const t = setInterval(() => setLeft((x) => x - 1), 1e3);
+    return () => clearInterval(t);
+  }, [pr.id]);
+  useEffect(() => {
+    if (pr.auto) return;
+    if (left <= 0 && !done.current) {
+      done.current = true;
+      answer(votesRef.current);
+    }
+  }, [left]);
+  useEffect(() => {
+    if (pr.auto || done.current) return;
+    if (humanVoters.length > 0 && humanVoters.every((v) => votes[v] !== void 0)) {
+      const t = setTimeout(() => finish(), 600);
+      return () => clearTimeout(t);
+    }
+  }, [votes]);
+  const tally = [0, 1].map((i) => Object.values(votes).filter((x) => x === i).length);
+  return /* @__PURE__ */ React.createElement(Overlay, { z: 55, wide: true }, /* @__PURE__ */ React.createElement("h2", { className: px + " text-[12px] text-amber-300 leading-relaxed" }, "DEBATE NACIONAL \xB7 ", d.title.toUpperCase()), d.social && /* @__PURE__ */ React.createElement("div", { className: "text-[15px] text-rose-300 mb-1" }, "Tema social/sindical: Alianza del Progreso recibe -1 voto."), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-3 my-3" }, sides.map((s, i) => {
+    const p = G.players[s.pid];
+    const post = s.post === "A" ? d.a : d.b;
+    return /* @__PURE__ */ React.createElement("div", { key: i, className: "border-[3px] border-slate-950 bg-slate-900 p-2", style: { borderTop: `8px solid ${partyColorOf(p) === "#1e293b" ? "#94a3b8" : partyColorOf(p)}` } }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-1" }, /* @__PURE__ */ React.createElement(Emblem, { party: p.party, size: 20, box: true }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: px + " text-[9px]", style: { color: partyAccentOf(p) } }, PARTIES[p.party].short), /* @__PURE__ */ React.createElement("div", { className: "text-[15px] text-slate-400 leading-none" }, i === 0 ? "Quien abre el debate" : "Rival", " \xB7 Postura ", s.post)), /* @__PURE__ */ React.createElement("div", { className: px + " text-[16px] ml-auto text-amber-300" }, tally[i])), /* @__PURE__ */ React.createElement("div", { className: "text-[18px] leading-tight text-slate-200" }, post.text), G.owners[PRENSA_IDX] === s.pid && /* @__PURE__ */ React.createElement("div", { className: "text-[14px] text-sky-300 mt-1" }, "Due\xF1o de Prensa y TV: +1 voto"));
+  })), voters.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "text-[18px] text-slate-300" }, "Solo hay dos partidos: la Opini\xF3n P\xFAblica (3 votos) decide\u2026") : pr.auto ? /* @__PURE__ */ React.createElement("div", { className: "text-[18px] text-slate-300" }, "Los votantes deliberan", /* @__PURE__ */ React.createElement("span", { className: "dots" })) : /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2" }, voters.map((vid) => {
+    const v = G.players[vid];
+    if (v.isBot) return /* @__PURE__ */ React.createElement("div", { key: vid, className: "flex items-center gap-2 text-[17px] text-slate-400" }, /* @__PURE__ */ React.createElement(Emblem, { party: v.party, size: 14, box: true }), " ", PARTIES[v.party].short, " (IA) votar\xE1 al resolverse el tiempo");
+    return /* @__PURE__ */ React.createElement("div", { key: vid, className: "flex flex-wrap items-center gap-2 bg-slate-900 border-2 border-slate-950 p-1.5" }, /* @__PURE__ */ React.createElement("span", { className: "inline-flex items-center gap-1.5 min-w-[150px] text-[17px]", style: { color: partyAccentOf(v) } }, /* @__PURE__ */ React.createElement(Emblem, { party: v.party, size: 14, box: true }), " ", PARTIES[v.party].short), sides.map((s, i) => /* @__PURE__ */ React.createElement("button", { key: i, onClick: () => setVotes({ ...votes, [vid]: i }), className: "px-btn !text-[9px] !py-2 " + (votes[vid] === i ? "" : "!bg-slate-600 !text-white") }, votes[vid] === i ? "\u2714 " : "", "Votar ", PARTIES[G.players[s.pid].party].short)));
+  }), /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mt-1" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 flex-1" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 h-3 bg-slate-950 border-2 border-slate-950" }, /* @__PURE__ */ React.createElement("div", { className: "h-full bg-amber-400", style: { width: `${Math.max(0, left / pr.data.seconds * 100)}%`, transition: "width 1s linear" } })), /* @__PURE__ */ React.createElement("span", { className: px + " text-[11px] text-amber-300 w-8" }, Math.max(0, left))), /* @__PURE__ */ React.createElement("button", { className: "px-btn ml-3 !text-[9px]", onClick: finish }, "Resolver ahora"))));
+}
+function TradeModal(props) {
+  const { pr } = props;
+  const me = G.players[pr.who];
+  const partners = pr.data.partners;
+  const [partner, setPartner] = useState(partners[0]);
+  const [giveMoney, setGiveMoney] = useState(0);
+  const [askMoney, setAskMoney] = useState(0);
+  const [askCards, setAskCards] = useState(0);
+  const [giveCards, setGiveCards] = useState([]);
+  const q = G.players[partner];
+  const err = giveMoney > me.money ? "No tienes tanto dinero." : askMoney > q.money ? "Ese partido no tiene tanto dinero." : askCards > q.hand.length ? "Ese partido no tiene tantas cartas." : me.hand.length - giveCards.length + askCards > MAX_HAND ? "Tu mano superar\xEDa 6 cartas." : q.hand.length - askCards + giveCards.length > MAX_HAND ? "Su mano superar\xEDa 6 cartas." : giveMoney + askMoney + askCards + giveCards.length === 0 ? "Prop\xF3n algo." : null;
+  const num = (setter, max) => (e) => setter(Math.max(0, Math.min(max, Number(e.target.value) || 0)));
+  return /* @__PURE__ */ React.createElement(Overlay, { z: 60, wide: true }, /* @__PURE__ */ React.createElement(DeciderBadge, { who: pr.who }), /* @__PURE__ */ React.createElement("h2", { className: px + " text-[12px] text-amber-300 mb-1 leading-relaxed" }, "CUMBRE DE COALICIONES"), /* @__PURE__ */ React.createElement("p", { className: "text-[18px] text-slate-300 mb-2" }, "Ya limpiaste 1 Esc\xE1ndalo. Puedes negociar dinero o cartas con otro partido (o salir sin acuerdo)."), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2 mb-3" }, partners.map((id) => /* @__PURE__ */ React.createElement("button", { key: id, onClick: () => {
+    setPartner(id);
+    setAskCards(0);
+  }, className: "px-btn !text-[9px] !py-2 " + (partner === id ? "" : "!bg-slate-600 !text-white") }, PARTIES[G.players[id].party].short))), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "bg-slate-900 border-[3px] border-slate-950 p-2" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[9px] text-emerald-300 mb-1" }, "T\xDA DAS"), /* @__PURE__ */ React.createElement("label", { className: "flex items-center justify-between text-[18px] mb-1" }, "Dinero ($M, m\xE1x ", me.money, ")", /* @__PURE__ */ React.createElement("input", { type: "number", min: 0, max: me.money, value: giveMoney, onChange: num(setGiveMoney, me.money), className: "w-16 bg-slate-950 border-2 border-slate-600 px-1 text-right" })), /* @__PURE__ */ React.createElement("div", { className: "text-[16px] text-slate-400 mb-1" }, "Cartas de tu mano:"), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-1" }, me.hand.map((c) => {
+    const d = CARD[c.key];
+    const on = giveCards.includes(c.uid);
+    return /* @__PURE__ */ React.createElement("button", { key: c.uid, onClick: () => setGiveCards(on ? giveCards.filter((x) => x !== c.uid) : [...giveCards, c.uid]), className: "text-[15px] leading-tight px-1.5 py-1 border-2 border-slate-950 " + (on ? "bg-amber-400 text-slate-900" : "bg-slate-700"), style: { borderLeft: `6px solid ${d.color === "blue" ? "#2563eb" : "#dc2626"}` } }, d.name);
+  }), me.hand.length === 0 && /* @__PURE__ */ React.createElement("span", { className: "text-slate-500 text-[16px]" }, "Sin cartas"))), /* @__PURE__ */ React.createElement("div", { className: "bg-slate-900 border-[3px] border-slate-950 p-2" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[9px] text-sky-300 mb-1" }, "PIDES A ", PARTIES[q.party].short.toUpperCase()), /* @__PURE__ */ React.createElement("label", { className: "flex items-center justify-between text-[18px] mb-1" }, "Dinero ($M, m\xE1x ", q.money, ")", /* @__PURE__ */ React.createElement("input", { type: "number", min: 0, max: q.money, value: askMoney, onChange: num(setAskMoney, q.money), className: "w-16 bg-slate-950 border-2 border-slate-600 px-1 text-right" })), /* @__PURE__ */ React.createElement("label", { className: "flex items-center justify-between text-[18px]" }, "Cartas al azar (m\xE1x ", q.hand.length, ")", /* @__PURE__ */ React.createElement("input", { type: "number", min: 0, max: q.hand.length, value: askCards, onChange: num(setAskCards, q.hand.length), className: "w-16 bg-slate-950 border-2 border-slate-600 px-1 text-right" })))), err && /* @__PURE__ */ React.createElement("div", { className: "text-rose-300 text-[17px] mt-2" }, err), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2 mt-3 justify-end" }, /* @__PURE__ */ React.createElement("button", { className: "px-btn !bg-slate-600 !text-white", onClick: () => answer(null) }, "Sin acuerdo"), /* @__PURE__ */ React.createElement("button", { className: "px-btn", disabled: !!err, onClick: () => answer({ partner, giveMoney, giveCards, askMoney, askCards }) }, "Proponer")));
+}
+function ElectionOverlay() {
+  const el = G.election;
+  const max = Math.max(8, ...Object.values(el.counts).map((x) => x + 1));
+  const rows = [...G.players];
+  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 grid place-items-center bg-slate-950/80 p-3", style: { zIndex: 45 } }, /* @__PURE__ */ React.createElement("div", { className: "modal-in px-box bg-slate-800 p-4 w-[min(760px,96vw)]" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-1" }, /* @__PURE__ */ React.createElement(Sprite, { name: "vote", size: 28 }), /* @__PURE__ */ React.createElement("h2", { className: px + " text-[13px] text-amber-300" }, "ELECCIONES ANUALES \xB7 A\xD1O ", G.round)), /* @__PURE__ */ React.createElement("p", { className: "text-[19px] text-slate-200 leading-tight mb-3 min-h-[44px]" }, el.msg), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2" }, rows.map((p) => {
+    const shown = el.shown[p.id] ?? 0;
+    const total = el.counts[p.id];
+    const winner = el.winner === p.id;
+    return /* @__PURE__ */ React.createElement("div", { key: p.id, className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "w-[150px] flex items-center gap-1.5 text-[17px]", style: { color: partyAccentOf(p) } }, /* @__PURE__ */ React.createElement(Emblem, { party: p.party, size: 16, box: true }), " ", PARTIES[p.party].short, winner && /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 18 })), /* @__PURE__ */ React.createElement("div", { className: "flex-1 h-6 bg-slate-950 border-[3px] border-slate-950 relative" }, /* @__PURE__ */ React.createElement("div", { className: "h-full", style: { width: `${shown / max * 100}%`, background: partyColorOf(p) === "#1e293b" ? "#64748b" : partyColorOf(p), transition: "width .12s steps(4)" } })), /* @__PURE__ */ React.createElement("div", { className: px + " text-[12px] w-12 text-right " + (winner ? "text-amber-300" : "text-white") }, el.stage === "count" || el.stage === "result" ? shown : p.votes));
+  })), el.stage === "lastminute" && /* @__PURE__ */ React.createElement("div", { className: "mt-3 text-[16px] text-slate-400" }, "Los partidos pueden jugar 1 carta de \xDAltima Hora\u2026"), PROMPT && !PROMPT.auto && PROMPT.data?.inElection && /* @__PURE__ */ React.createElement("div", { className: "mt-4 flex items-center justify-between gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-[17px] text-slate-400" }, "A\xF1o ", G.round, ": ", G.round >= G.total ? "fin de la campa\xF1a" : "comienza un nuevo a\xF1o"), /* @__PURE__ */ React.createElement("button", { className: "px-btn", onClick: () => answer("ok") }, G.round >= G.total ? "Ver resultados" : "Siguiente a\xF1o"))));
+}
+function TileModal(props) {
+  const t = TILES[props.i];
+  const g = t.group ? GROUPS[t.group] : null;
+  const owner = G.owners[props.i];
+  const mono = owner !== null && g ? ownsGroup(owner, t.group) : false;
+  return /* @__PURE__ */ React.createElement(Overlay, { z: 40 }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3 mb-2" }, /* @__PURE__ */ React.createElement(Sprite, { name: tileIcon(t), size: 40 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: px + " text-[11px] text-amber-300 leading-relaxed" }, t.name), /* @__PURE__ */ React.createElement("div", { className: "text-[16px] text-slate-400" }, "Casilla ", t.n, g ? ` \xB7 ${g.name} (${g.sector})` : ""))), t.type === "sector" && /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-2 mb-2" }, /* @__PURE__ */ React.createElement(Stat, { icon: "coin", value: `$${t.cost}M`, title: "Costo de compra" }), /* @__PURE__ */ React.createElement(Stat, { icon: "coin", value: `$${t.fee}M`, title: "Tarifa", tone: "text-rose-300" }), /* @__PURE__ */ React.createElement(Stat, { icon: "vote", value: `+${t.votes}`, title: "Votos al comprar", tone: "text-emerald-300" })), t.type === "sector" && /* @__PURE__ */ React.createElement("div", { className: "text-[18px] leading-tight text-slate-200 mb-2" }, "Costo $", t.cost, "M \xB7 Tarifa $", t.fee, "M (x2 con Monopolio: $", (t.fee ?? 0) * 2, "M) \xB7 +", t.votes, " Votos al comprar.", /* @__PURE__ */ React.createElement("br", null), "Pareja del mismo color: ", /* @__PURE__ */ React.createElement("b", null, groupIdx(t.group).map((i) => TILES[i].name).join(" + ")), ". Con ambos: tarifa x2 y +1 Voto al iniciar cada a\xF1o.", /* @__PURE__ */ React.createElement("br", null), owner === null ? /* @__PURE__ */ React.createElement("span", { className: "text-emerald-300" }, "Sector libre.") : /* @__PURE__ */ React.createElement("span", null, "Due\xF1o: ", /* @__PURE__ */ React.createElement("b", { style: { color: partyAccentOf(G.players[owner]) } }, PARTIES[G.players[owner].party].name), mono ? " (Monopolio)" : "")), t.note && /* @__PURE__ */ React.createElement("div", { className: "text-[18px] leading-tight text-slate-300 mb-2" }, t.note), /* @__PURE__ */ React.createElement("button", { className: "px-btn", onClick: props.onClose }, "Cerrar"));
+}
+function Manual(props) {
+  const H = (p) => /* @__PURE__ */ React.createElement("h3", { className: px + " text-[10px] text-amber-300 mt-4 mb-1 leading-relaxed" }, p.children);
+  const Li = (p) => /* @__PURE__ */ React.createElement("li", { className: "mb-0.5" }, p.children);
+  return /* @__PURE__ */ React.createElement(Overlay, { z: 70, wide: true }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-2" }, /* @__PURE__ */ React.createElement("h2", { className: px + " text-[13px] text-amber-300" }, "MANUAL Y REGLAS"), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[9px]", onClick: props.onClose }, "Cerrar")), /* @__PURE__ */ React.createElement("div", { className: "text-[19px] leading-tight text-slate-200 manual" }, /* @__PURE__ */ React.createElement(H, null, "OBJETIVO"), /* @__PURE__ */ React.createElement("p", null, "Gobierna la mayor cantidad de a\xF1os. Al terminar la \xFAltima ronda gana quien tenga m\xE1s ", /* @__PURE__ */ React.createElement("b", null, "A\xF1os Gobernados"), ". Desempates: menor Esc\xE1ndalo actual y luego m\xE1s Votos."), /* @__PURE__ */ React.createElement(H, null, "RECURSOS"), /* @__PURE__ */ React.createElement("ul", { className: "list-disc pl-5" }, /* @__PURE__ */ React.createElement(Li, null, /* @__PURE__ */ React.createElement("b", null, "Presupuesto ($M)"), ": inicio $10M (seg\xFAn partido)."), /* @__PURE__ */ React.createElement(Li, null, /* @__PURE__ */ React.createElement("b", null, "Votos"), ": tu popularidad; empiezas con 5. Deciden las elecciones. Nunca bajan de 0."), /* @__PURE__ */ React.createElement(Li, null, /* @__PURE__ */ React.createElement("b", null, "Esc\xE1ndalo"), ": l\xEDmite 5 fichas (6 para Orden y Tradici\xF3n). Al alcanzarlo vas al Tribunal."), /* @__PURE__ */ React.createElement(Li, null, /* @__PURE__ */ React.createElement("b", null, "Mano"), ": 2 cartas Azules y 2 Rojas al inicio, m\xE1ximo 6. Con la mano llena, la carta robada se descarta.")), /* @__PURE__ */ React.createElement(H, null, "FLUJO DEL TURNO"), /* @__PURE__ */ React.createElement("ol", { className: "list-decimal pl-5" }, /* @__PURE__ */ React.createElement(Li, null, "Pulsa ", /* @__PURE__ */ React.createElement("b", null, "Lanzar dados"), ": tu ficha avanza casilla por casilla en sentido horario."), /* @__PURE__ */ React.createElement(Li, null, "Se resuelve la casilla (compra, debate, carta, crisis\u2026)."), /* @__PURE__ */ React.createElement(Li, null, /* @__PURE__ */ React.createElement("b", null, "Fase de Estrategia"), ": haz clic en hasta 2 cartas de tu mano para jugarlas (las que necesitan objetivo te piden elegir rival). Luego pulsa ", /* @__PURE__ */ React.createElement("b", null, "Terminar turno"), ".")), /* @__PURE__ */ React.createElement("p", { className: "mt-1" }, "Cuando todos jugaron su turno termina el A\xF1o y se celebran las ", /* @__PURE__ */ React.createElement("b", null, "Elecciones"), "."), /* @__PURE__ */ React.createElement(H, null, "ELECCIONES ANUALES (FIN DE RONDA)"), /* @__PURE__ */ React.createElement("ol", { className: "list-decimal pl-5" }, /* @__PURE__ */ React.createElement(Li, null, /* @__PURE__ */ React.createElement("b", null, "Desgaste"), ": el Gobernante pierde 2 Votos (3 si es Frente Popular Unido)."), /* @__PURE__ */ React.createElement(Li, null, /* @__PURE__ */ React.createElement("b", null, "\xDAltima Hora"), ": cada partido puede jugar 1 carta de su mano antes del conteo (Compra de Votos aporta aqu\xED sus +5 temporales)."), /* @__PURE__ */ React.createElement(Li, null, /* @__PURE__ */ React.createElement("b", null, "Conteo"), ": gana quien tenga m\xE1s votos (m\xE1s los temporales). Desempate: menor Esc\xE1ndalo, m\xE1s Votos, m\xE1s Presupuesto."), /* @__PURE__ */ React.createElement(Li, null, "El ganador recibe la ", /* @__PURE__ */ React.createElement("b", null, "Banda Presidencial"), " y +1 ", /* @__PURE__ */ React.createElement("b", null, "A\xF1o Gobernado"), ". Maquinaria Pragm\xE1tica pierde -1 Voto si no gana.")), /* @__PURE__ */ React.createElement("p", { className: "mt-1" }, "Al iniciar el A\xF1o 1 un dado reparte la Banda Presidencial. Al iniciar cada a\xF1o, cada Monopolio da +1 Voto a su due\xF1o."), /* @__PURE__ */ React.createElement(H, null, "CASILLAS DEL TABLERO"), /* @__PURE__ */ React.createElement("ul", { className: "list-disc pl-5" }, /* @__PURE__ */ React.createElement(Li, null, /* @__PURE__ */ React.createElement("b", null, "Palacio de Gobierno (Salida)"), ": al pasar o caer cobras $3M ($4M si eres Gobernante)."), /* @__PURE__ */ React.createElement(Li, null, /* @__PURE__ */ React.createElement("b", null, "Tribunal y Auditor\xEDa"), ": de visita, sin efecto. Con Esc\xE1ndalo m\xE1ximo vas directo: pierdes la mitad de tus Votos y la Banda Presidencial. En tu siguiente turno pagas $3M de fianza para salir (tu Esc\xE1ndalo baja a 2). Sin dinero: pierdes el movimiento y cobras $2M."), /* @__PURE__ */ React.createElement(Li, null, /* @__PURE__ */ React.createElement("b", null, "Cumbre de Coaliciones"), ": limpias 1 Esc\xE1ndalo y puedes negociar dinero o cartas con otro partido."), /* @__PURE__ */ React.createElement(Li, null, /* @__PURE__ */ React.createElement("b", null, "Crisis Nacional"), ": obliga al Gobernante actual (caiga quien caiga) a resolver una Crisis eligiendo entre dos opciones."), /* @__PURE__ */ React.createElement(Li, null, /* @__PURE__ */ React.createElement("b", null, "Casillas de Acci\xF3n"), " (3, 13, 20, 26): robas 1 carta Azul o 1 Roja."), /* @__PURE__ */ React.createElement(Li, null, /* @__PURE__ */ React.createElement("b", null, "Debate Nacional"), " (5, 11, 18, 25): eliges rival y postura; los dem\xE1s votan en 30 segundos. Ganador +3 Votos y el efecto de su postura; perdedor -1 Voto.")), /* @__PURE__ */ React.createElement(H, null, "SECTORES (16 CASILLAS, 8 PAREJAS DE COLOR)"), /* @__PURE__ */ React.createElement("ul", { className: "list-disc pl-5" }, /* @__PURE__ */ React.createElement(Li, null, "Compra un sector libre al caer: pagas el costo y ganas Votos."), /* @__PURE__ */ React.createElement(Li, null, "Si caes en un sector rival pagas la tarifa a su due\xF1o. Con ", /* @__PURE__ */ React.createElement("b", null, "Monopolio"), " (ambos del mismo color) la tarifa se duplica."), /* @__PURE__ */ React.createElement(Li, null, /* @__PURE__ */ React.createElement("b", null, "Compra Hostil"), ": en un sector rival que no sea parte de un Monopolio puedes pagar el costo original al due\xF1o (adem\xE1s de la tarifa) y qued\xE1rtelo."), /* @__PURE__ */ React.createElement(Li, null, "Prensa y TV da +1 voto en los Debates a su due\xF1o."), /* @__PURE__ */ React.createElement(Li, null, "Si no puedes pagar una tarifa, pagas lo que tengas y pierdes 1 Voto por cada $1M faltante (m\xE1x. 3).")), /* @__PURE__ */ React.createElement(H, null, "CARTAS"), /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("b", null, "Azules (Gesti\xF3n Transparente)"), ": dan votos, limpian Esc\xE1ndalo o protegen. ", /* @__PURE__ */ React.createElement("b", null, "Rojas (Corrupci\xF3n)"), ": m\xE1s potentes, pero suman Esc\xE1ndalo. ", /* @__PURE__ */ React.createElement("b", null, "Escudos"), ": Auditor\xEDa Independiente anula la pr\xF3xima carta Roja dirigida a ti (+1 Esc\xE1ndalo al atacante); Fuero a Denunciantes refleja durante 1 ronda el da\xF1o de votos de cartas Rojas."), /* @__PURE__ */ React.createElement("p", { className: "mt-1" }, "Mazo Amarillo: 10 Debates Nacionales. Mazo Morado: 6 Crisis Nacionales."), /* @__PURE__ */ React.createElement(H, null, "PARTIDOS"), PARTY_IDS.map((id) => {
+    const d = PARTIES[id];
+    return /* @__PURE__ */ React.createElement("div", { key: id, className: "mb-2 border-l-8 pl-2", style: { borderColor: d.color === "#1e293b" ? "#94a3b8" : d.color } }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement(Emblem, { party: id, size: 16, box: true }), /* @__PURE__ */ React.createElement("b", { style: { color: d.accent } }, d.name), /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "\xB7 inicio $", d.startMoney, "M")), /* @__PURE__ */ React.createElement("div", { className: "text-emerald-300" }, "Pasiva: ", d.passive.join(" ")), /* @__PURE__ */ React.createElement("div", { className: "text-rose-300" }, "Debilidad: ", d.weak.join(" ")));
+  }), /* @__PURE__ */ React.createElement(H, null, "NOTAS DE INTERPRETACI\xD3N"), /* @__PURE__ */ React.createElement("ul", { className: "list-disc pl-5 text-slate-300" }, /* @__PURE__ */ React.createElement(Li, null, "El efecto de la postura ganadora de un Debate se suma al +3/-1 base; \xABpropios\xBB se aplica al ganador y \xABrival\xBB al perdedor."), /* @__PURE__ */ React.createElement(Li, null, "Modo Sigilo: reduce en 1 el Esc\xE1ndalo que suma esa carta (m\xEDnimo 1) y oculta qui\xE9n la jug\xF3 en el log."), /* @__PURE__ */ React.createElement(Li, null, "Soborno a Medios protege de toda p\xE9rdida de votos hasta el final de la ronda (incluido el desgaste anual)."), /* @__PURE__ */ React.createElement(Li, null, "Con 2 jugadores un debate no tiene votantes: la Opini\xF3n P\xFAblica (3 votos al azar ponderados por Votos) decide."), /* @__PURE__ */ React.createElement(Li, null, "En el Plebiscito el \xABS\xED\xBB necesita mayor\xEDa estricta; el que lo convoca vota \xABS\xED\xBB autom\xE1ticamente."))));
+}
+function EndScreen(props) {
+  const st = standings();
+  const w = st[0];
+  return /* @__PURE__ */ React.createElement(Overlay, { z: 80, wide: true }, /* @__PURE__ */ React.createElement("div", { className: "text-center" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 56 }), /* @__PURE__ */ React.createElement("h2", { className: px + " text-[16px] text-amber-300 mt-2 leading-relaxed" }, "\xA1", PARTIES[w.party].name.toUpperCase(), " GANA LA CAMPA\xD1A!"), /* @__PURE__ */ React.createElement("p", { className: "text-[20px] text-slate-300 mb-3" }, w.years, " A\xF1os Gobernados de ", G.total, " \xB7 ", w.isBot ? "IA" : w.name)), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2 mb-4" }, st.map((p, i) => /* @__PURE__ */ React.createElement("div", { key: p.id, className: "flex items-center gap-3 bg-slate-900 border-[3px] border-slate-950 px-2 py-1.5", style: { borderLeft: `10px solid ${partyColorOf(p) === "#1e293b" ? "#94a3b8" : partyColorOf(p)}` } }, /* @__PURE__ */ React.createElement("span", { className: px + " text-[12px] text-amber-300 w-6" }, i + 1), /* @__PURE__ */ React.createElement(Emblem, { party: p.party, size: 18, box: true }), /* @__PURE__ */ React.createElement("span", { className: "flex-1 text-[19px]", style: { color: partyAccentOf(p) } }, PARTIES[p.party].name), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1 text-[19px]" }, /* @__PURE__ */ React.createElement(Sprite, { name: "star", size: 16 }), p.years), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1 text-[19px]" }, /* @__PURE__ */ React.createElement(Sprite, { name: "flame", size: 16 }), p.scandal), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1 text-[19px]" }, /* @__PURE__ */ React.createElement(Sprite, { name: "vote", size: 16 }), p.votes)))), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2 justify-center" }, /* @__PURE__ */ React.createElement("button", { className: "px-btn", onClick: props.onMenu }, "Nueva campa\xF1a")));
+}
+function Setup() {
+  const [mode, setMode] = useState("solo");
+  const [count, setCount] = useState(2);
+  const [years, setYears] = useState(8);
+  const [parties, setParties] = useState(["alianza", "frente", "orden", "verde"]);
+  const [names, setNames] = useState(["Jugador 1", "Jugador 2", "Jugador 3", "Jugador 4"]);
+  const [info, setInfo] = useState("alianza");
+  const [manual, setManual] = useState(false);
+  const seatCount = mode === "solo" ? 1 : count;
+  const seats = parties.slice(0, seatCount);
+  const setParty = (seat, id) => {
+    const next = [...parties];
+    const clash = next.findIndex((x, i) => x === id && i !== seat);
+    if (clash >= 0) next[clash] = next[seat];
+    next[seat] = id;
+    setParties(next);
+    setInfo(id);
+  };
+  const start = () => startGame({
+    mode,
+    seats: seats.map((party, i) => ({ party, name: (names[i] || `Jugador ${i + 1}`).trim() })),
+    years
+  });
+  const inf = PARTIES[info];
+  return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen p-3 sm:p-6 flex flex-col items-center" }, /* @__PURE__ */ React.createElement("div", { className: "w-full max-w-[1000px]" }, /* @__PURE__ */ React.createElement("div", { className: "text-center mb-4" }, /* @__PURE__ */ React.createElement("div", { className: "flex justify-center gap-3 mb-2" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 40 }), /* @__PURE__ */ React.createElement(Sprite, { name: "vote", size: 40 }), /* @__PURE__ */ React.createElement(Sprite, { name: "star", size: 40 })), /* @__PURE__ */ React.createElement("h1", { className: px + " text-[22px] sm:text-[30px] text-amber-400 title-glow leading-relaxed" }, "CAMPA\xD1A Y PODER"), /* @__PURE__ */ React.createElement("p", { className: "text-[22px] text-slate-300" }, "Estrategia pol\xEDtica por turnos \xB7 tablero, debates, votos y corrupci\xF3n")), /* @__PURE__ */ React.createElement("div", { className: "grid md:grid-cols-[1fr_320px] gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "px-box p-3" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[10px] text-amber-300 mb-2" }, "MODO DE JUEGO"), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2" }, /* @__PURE__ */ React.createElement("button", { className: "px-btn " + (mode === "solo" ? "" : "!bg-slate-600 !text-white"), onClick: () => setMode("solo") }, "1 Jugador vs 3 Bots"), /* @__PURE__ */ React.createElement("button", { className: "px-btn " + (mode === "local" ? "" : "!bg-slate-600 !text-white"), onClick: () => setMode("local") }, "Multijugador local")), mode === "local" && /* @__PURE__ */ React.createElement("div", { className: "mt-3 flex items-center gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-[19px]" }, "Jugadores:"), [2, 3, 4].map((n) => /* @__PURE__ */ React.createElement("button", { key: n, className: "px-btn !px-3 " + (count === n ? "" : "!bg-slate-600 !text-white"), onClick: () => setCount(n) }, n)), /* @__PURE__ */ React.createElement("span", { className: "text-[16px] text-slate-400" }, "en el mismo dispositivo"))), /* @__PURE__ */ React.createElement("div", { className: "px-box p-3" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[10px] text-amber-300 mb-2" }, "PARTIDOS POL\xCDTICOS"), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-3" }, seats.map((sel, seat) => /* @__PURE__ */ React.createElement("div", { key: seat }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-1" }, /* @__PURE__ */ React.createElement("span", { className: "text-[19px] text-slate-300" }, mode === "solo" ? "Tu partido" : `Jugador ${seat + 1}`), mode === "local" && /* @__PURE__ */ React.createElement("input", { value: names[seat], onChange: (e) => {
+    const n = [...names];
+    n[seat] = e.target.value;
+    setNames(n);
+  }, maxLength: 14, className: "bg-slate-950 border-2 border-slate-600 px-2 text-[19px] w-40" })), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 sm:grid-cols-3 gap-1.5" }, PARTY_IDS.map((id) => {
+    const d = PARTIES[id];
+    const takenBy = seats.findIndex((x, i) => x === id && i !== seat);
+    return /* @__PURE__ */ React.createElement("button", { key: id, onClick: () => setParty(seat, id), onMouseEnter: () => setInfo(id), disabled: takenBy >= 0, className: "flex items-center gap-1.5 text-left px-1.5 py-1 border-[3px] " + (sel === id ? "border-amber-400 bg-slate-700" : "border-slate-950 bg-slate-900") + (takenBy >= 0 ? " opacity-35" : " hover:bg-slate-700"), style: { boxShadow: "2px 2px 0 #020617" } }, /* @__PURE__ */ React.createElement(Emblem, { party: id, size: 16, box: true }), /* @__PURE__ */ React.createElement("span", { className: "text-[16px] leading-none", style: { color: d.accent } }, d.short));
+  }))))), mode === "solo" && /* @__PURE__ */ React.createElement("div", { className: "text-[16px] text-slate-400 mt-2" }, "Los 3 bots reciben partidos distintos al azar.")), /* @__PURE__ */ React.createElement("div", { className: "px-box p-3" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[10px] text-amber-300 mb-2" }, "DURACI\xD3N DE LA PARTIDA"), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2 items-center" }, [6, 8, 10].map((y) => /* @__PURE__ */ React.createElement("button", { key: y, className: "px-btn " + (years === y ? "" : "!bg-slate-600 !text-white"), onClick: () => setYears(y) }, y, " A\xF1os")), /* @__PURE__ */ React.createElement("span", { className: "text-[16px] text-slate-400" }, "rondas \xB7 por defecto 8")))), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "px-box p-3", style: { borderTop: `8px solid ${inf.color === "#1e293b" ? "#94a3b8" : inf.color}` } }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-2" }, /* @__PURE__ */ React.createElement(Emblem, { party: info, size: 28, box: true }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: px + " text-[10px] leading-relaxed", style: { color: inf.accent } }, inf.name), /* @__PURE__ */ React.createElement("div", { className: "text-[17px] text-slate-400 italic" }, "\xAB", inf.slogan, "\xBB"))), /* @__PURE__ */ React.createElement("div", { className: "text-[18px] leading-tight" }, /* @__PURE__ */ React.createElement("div", { className: "text-slate-300 mb-1" }, "Presupuesto inicial: ", /* @__PURE__ */ React.createElement("b", { className: "text-amber-300" }, "$", inf.startMoney, "M")), /* @__PURE__ */ React.createElement("div", { className: "text-emerald-300 mb-1" }, "+ ", inf.passive.join(" + ")), /* @__PURE__ */ React.createElement("div", { className: "text-rose-300" }, "- ", inf.weak.join(" - ")))), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[13px] !py-4", onClick: start }, "\xA1Comenzar campa\xF1a!"), /* @__PURE__ */ React.createElement("button", { className: "px-btn !bg-slate-600 !text-white", onClick: () => setManual(true) }, "Manual y reglas")))), manual && /* @__PURE__ */ React.createElement(Manual, { onClose: () => setManual(false) }));
+}
+function viewerOf() {
+  const hs = humans();
+  if (hs.length === 0) return { viewer: null, hidden: false };
+  if (G.mode === "solo") return { viewer: hs[0], hidden: false };
+  const pr = PROMPT;
+  const cur = G.current >= 0 ? G.players[G.current] : null;
+  if (pr && pr.kind === "hotseat") return { viewer: G.players[pr.who], hidden: true };
+  if (cur && !cur.isBot) return { viewer: cur, hidden: false };
+  if (pr && pr.who >= 0 && !G.players[pr.who].isBot) return { viewer: G.players[pr.who], hidden: false };
+  return { viewer: hs[0], hidden: true };
+}
+function GameScreen() {
+  const [tile, setTile] = useState(null);
+  const [manual, setManual] = useState(false);
+  const [fast, setFast] = useState(false);
+  const { viewer, hidden } = viewerOf();
+  const pr = PROMPT;
+  const gov = G.governor !== null ? G.players[G.governor] : null;
+  const toggleFast = () => {
+    const f = !fast;
+    setFast(f);
+    SPEED = f ? 0.4 : 1;
+    BOT_MS = f ? 250 : 650;
+  };
+  return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen p-2 sm:p-4" }, /* @__PURE__ */ React.createElement("header", { className: "max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-2 px-box px-3 py-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 26 }), /* @__PURE__ */ React.createElement("h1", { className: px + " text-[12px] sm:text-[15px] text-amber-400 title-glow" }, "CAMPA\xD1A Y PODER")), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3 text-[19px]" }, /* @__PURE__ */ React.createElement("span", { className: px + " text-[10px] text-amber-300" }, "A\xD1O ", G.round, "/", G.total), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1 text-slate-300" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 16 }), gov ? /* @__PURE__ */ React.createElement("b", { style: { color: partyAccentOf(gov) } }, nm(gov)) : "Vacante")), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[9px] !py-2 !bg-slate-600 !text-white", onClick: toggleFast }, "Ritmo: ", fast ? "R\xE1pido" : "Normal"), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[9px] !py-2", onClick: () => setManual(true) }, "Manual y reglas"), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[9px] !py-2 !bg-rose-700 !text-white", onClick: () => {
+    if (window.confirm("\xBFAbandonar la partida actual?")) resetGame();
+  } }, "Salir"))), /* @__PURE__ */ React.createElement("div", { className: "max-w-[1280px] mx-auto mt-3 flex flex-col xl:flex-row gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-0" }, /* @__PURE__ */ React.createElement(Board, { onTile: setTile }, /* @__PURE__ */ React.createElement(CenterPanel, null)), /* @__PURE__ */ React.createElement(HandPanel, { viewer, hidden })), /* @__PURE__ */ React.createElement("aside", { className: "xl:w-[330px] flex flex-col gap-3" }, G.players.map((p) => /* @__PURE__ */ React.createElement(PlayerCard, { key: p.id, p })))), tile !== null && /* @__PURE__ */ React.createElement(TileModal, { i: tile, onClose: () => setTile(null) }), G.election && /* @__PURE__ */ React.createElement(ElectionOverlay, null), pr && pr.show && !pr.data?.inElection && (pr.kind === "choice" || pr.kind === "notice" || pr.kind === "hotseat") && /* @__PURE__ */ React.createElement(ChoiceModal, { key: pr.id, pr }), pr && pr.show && pr.kind === "debateVote" && /* @__PURE__ */ React.createElement(DebateModal, { key: pr.id, pr }), pr && pr.show && pr.kind === "trade" && /* @__PURE__ */ React.createElement(TradeModal, { key: pr.id, pr }), manual && /* @__PURE__ */ React.createElement(Manual, { onClose: () => setManual(false) }), G.over && /* @__PURE__ */ React.createElement(EndScreen, { onMenu: resetGame }));
+}
+function App() {
+  useVersion();
+  return G ? /* @__PURE__ */ React.createElement(GameScreen, null) : /* @__PURE__ */ React.createElement(Setup, null);
+}
+ReactDOM.createRoot(document.getElementById("root")).render(/* @__PURE__ */ React.createElement(App, null));
+
+</script>
+</body>
+</html>

@@ -1,0 +1,922 @@
+// =====================================================================================
+//  INTERFAZ (React): inicio, tablero, panel central, mano, modales, elecciones y manual
+// =====================================================================================
+const px = "font-px";
+const tileIcon = (t: Tile) => (t.group ? GROUPS[t.group].icon : "t_" + t.type);
+const partyColorOf = (p: Player) => PARTIES[p.party].color;
+const partyAccentOf = (p: Player) => PARTIES[p.party].accent;
+
+function Emblem(props: { party: PartyId; size?: number; box?: boolean }) {
+  const d = PARTIES[props.party];
+  const s = props.size ?? 24;
+  if (!props.box) return <Sprite name={"e_" + props.party} size={s} title={d.name} />;
+  return (
+    <span className="inline-grid place-items-center shrink-0 border-2 border-slate-950" style={{ width: s + 8, height: s + 8, background: d.color, boxShadow: "2px 2px 0 #020617" }}>
+      <Sprite name={"e_" + props.party} size={s} />
+    </span>
+  );
+}
+
+function PartyTag(props: { p: Player; small?: boolean }) {
+  const d = PARTIES[props.p.party];
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Emblem party={props.p.party} size={props.small ? 14 : 18} box />
+      <span style={{ color: d.accent }}>{d.name}</span>
+    </span>
+  );
+}
+
+// ---------------------------------------------------------------- dados ----------------
+const PIPS: Record<number, number[]> = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function Die(props: { v: number; rolling?: boolean }) {
+  return (
+    <div className={"w-12 h-12 bg-slate-100 border-[3px] border-slate-950 grid grid-cols-3 grid-rows-3 p-1 gap-0.5 " + (props.rolling ? "die-roll" : "")} style={{ boxShadow: "3px 3px 0 #020617" }}>
+      {Array.from({ length: 9 }, (_, i) => (
+        <span key={i} className={"m-auto block w-2.5 h-2.5 " + (PIPS[props.v]?.includes(i) ? "bg-slate-900" : "")} />
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- tablero ---------------
+function TileView(props: { i: number; onClick: (i: number) => void }) {
+  const { i } = props;
+  const t = TILES[i];
+  const { col, row } = tileCell(i);
+  const owner = G.owners[i];
+  const here = G.players.filter((p) => p.pos === i);
+  const corner = i === 0 || i === 7 || i === 14 || i === 21;
+  const g = t.group ? GROUPS[t.group] : null;
+  const band = g ? g.color : t.type === "tribunal" ? "#64748b" : t.type === "crisis" ? "#7c3aed" : t.type === "cumbre" ? "#0ea5e9" : t.type === "go" ? "#eab308" : t.type === "debate" ? "#eab308" : "#334155";
+  const current = G.current >= 0 && G.players[G.current]?.pos === i;
+  const price = t.type === "sector" ? `$${t.cost}M` : "";
+  return (
+    <button
+      onClick={() => props.onClick(i)}
+      className={"relative flex flex-col min-w-0 min-h-0 overflow-hidden border-2 text-left transition-colors hover:brightness-125 " + (corner ? "bg-slate-700" : "bg-slate-800")}
+      style={{ gridColumn: col + 1, gridRow: row + 1, borderColor: current ? "#eab308" : "#020617", boxShadow: current ? "inset 0 0 0 2px #eab308" : "inset 0 0 0 1px #334155" }}
+      title={t.name}
+    >
+      <div className="h-[7px] sm:h-[10px] w-full flex items-center px-[2px]" style={{ background: band }}>
+        <span className={px + " text-[6px] sm:text-[7px] text-slate-950"}>{t.n}</span>
+      </div>
+      <div className="flex-1 flex flex-col items-center justify-start gap-0 px-[1px] pt-[1px] min-h-0">
+        <Sprite name={tileIcon(t)} size={22} className="tile-icon" />
+        <div className="hidden sm:block text-center text-[13px] leading-[0.9] text-slate-200 line-clamp-2 mt-[1px]">{t.name}</div>
+        {price && <div className="hidden sm:block text-[13px] leading-none text-amber-300">{price}</div>}
+      </div>
+      {owner !== null && <div className="absolute left-0 right-0 bottom-0 h-[5px]" style={{ background: partyAccentOf(G.players[owner]) }} />}
+      {here.length > 0 && (
+        <div className="absolute inset-x-0 bottom-[5px] flex flex-wrap-reverse justify-center gap-[1px]">
+          {here.map((p) => (
+            <span key={p.id} className={"inline-grid place-items-center border-2 border-white " + (G.current === p.id ? "pawn-active" : "")} style={{ width: 20, height: 20, background: partyColorOf(p), boxShadow: "1px 1px 0 #020617" }} title={nm(p)}>
+              <Sprite name={"e_" + p.party} size={13} />
+            </span>
+          ))}
+        </div>
+      )}
+    </button>
+  );
+}
+
+function Board(props: { onTile: (i: number) => void; children: any }) {
+  return (
+    <div className="relative mx-auto w-full max-w-[800px] aspect-square">
+      <div className="absolute inset-0 grid gap-0 px-box !p-0 bg-slate-950" style={{ gridTemplateColumns: "repeat(8,minmax(0,1fr))", gridTemplateRows: "repeat(8,minmax(0,1fr))" }}>
+        {TILES.map((_, i) => (
+          <TileView key={i} i={i} onClick={props.onTile} />
+        ))}
+        <div className="min-w-0 min-h-0 p-1" style={{ gridColumn: "2 / 8", gridRow: "2 / 8" }}>
+          {props.children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- panel central --------
+function LogView() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
+  }, [G.log.length]);
+  const toneCls: Record<string, string> = { info: "text-slate-300", good: "text-emerald-300", bad: "text-rose-300", gold: "text-amber-300", turn: "text-sky-300 border-t border-slate-700 pt-1 mt-1", blue: "text-blue-300", red: "text-red-300" };
+  return (
+    <div ref={ref} className="flex-1 min-h-0 overflow-y-auto bg-slate-950/70 border-2 border-slate-950 px-2 py-1 text-[16px] leading-[1.1] log-scroll">
+      {G.log.slice(-80).map((l) => (
+        <div key={l.id} className={toneCls[l.tone] ?? "text-slate-300"}>
+          {l.text}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DeckStack(props: { label: string; n: number; color: string }) {
+  return (
+    <div className="flex items-center gap-1">
+      <span className="inline-block w-4 h-5 border-2 border-slate-950" style={{ background: props.color, boxShadow: "2px 2px 0 #020617" }} />
+      <span className="text-[14px] leading-none text-slate-300">
+        {props.label} <b className="text-white">{props.n}</b>
+      </span>
+    </div>
+  );
+}
+
+function CenterPanel() {
+  const pr = PROMPT;
+  const cur = G.current >= 0 ? G.players[G.current] : null;
+  const myRoll = pr && pr.kind === "roll" && !pr.auto;
+  const myStrat = pr && pr.kind === "strategy" && !pr.auto;
+  const gov = G.governor !== null ? G.players[G.governor] : null;
+  return (
+    <div className="relative h-full flex flex-col gap-1.5 bg-slate-900 border-[3px] border-slate-950 p-2" style={{ boxShadow: "inset 0 0 0 2px #1e293b" }}>
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className={px + " text-[9px] sm:text-[10px] text-amber-300"}>
+          AÑO {G.round}/{G.total}
+        </div>
+        <div className="flex items-center gap-1 text-[15px] leading-none text-slate-300">
+          <Sprite name="crown" size={16} />
+          {gov ? <span style={{ color: partyAccentOf(gov) }}>{nm(gov)}</span> : <span className="text-slate-500">Vacante</span>}
+        </div>
+      </div>
+      <div className="flex gap-3 flex-wrap">
+        <DeckStack label="Azul" n={G.decks.blue.length} color="#2563eb" />
+        <DeckStack label="Roja" n={G.decks.red.length} color="#dc2626" />
+        <DeckStack label="Debates" n={G.debateDeck.length} color="#eab308" />
+        <DeckStack label="Crisis" n={G.crisisDeck.length} color="#7c3aed" />
+      </div>
+      <LogView />
+      <div className="flex items-center gap-2 justify-between flex-wrap">
+        <div className="flex gap-1.5 items-center">
+          <Die v={G.dice.a} rolling={G.dice.rolling} />
+          {!G.dice.single && <Die v={G.dice.b} rolling={G.dice.rolling} />}
+          {!G.dice.rolling && !G.dice.single && <span className={px + " text-[10px] text-amber-300 ml-1"}>{G.dice.a + G.dice.b}</span>}
+        </div>
+        <div className="flex-1 min-w-[150px] text-right">
+          {myRoll ? (
+            <button className="px-btn w-full" onClick={() => answer("roll")}>
+              Lanzar dados
+            </button>
+          ) : myStrat ? (
+            <div className="flex flex-col gap-1 items-end">
+              <div className="text-[15px] leading-none text-slate-300">Estrategia: juega hasta 2 cartas ({(pr!.data?.played ?? 0)}/2)</div>
+              <button className="px-btn" onClick={() => answer({ t: "end" })}>
+                Terminar turno
+              </button>
+            </div>
+          ) : (
+            <div className="text-[16px] text-slate-400 leading-tight">
+              {cur ? (
+                <>
+                  Turno de <b style={{ color: partyAccentOf(cur) }}>{nm(cur)}</b>
+                  {cur.isBot ? " (IA)…" : "…"}
+                </>
+              ) : (
+                "Elecciones en curso…"
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+      {G.banner && (
+        <div className="absolute inset-0 z-20 grid place-items-center bg-slate-950/60 pointer-events-none">
+          <div className="banner-in px-box px-4 py-3 text-center max-w-[92%]" style={{ borderColor: "#020617", background: G.banner.tone === "bad" ? "#7f1d1d" : G.banner.tone === "gold" ? "#713f12" : "#1e3a8a" }}>
+            <div className={px + " text-[10px] sm:text-[12px] text-amber-300 mb-1"}>{G.banner.title}</div>
+            <div className="text-[19px] leading-tight text-white">{G.banner.body}</div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- lateral --------------
+function Stat(props: { icon: string; value: string | number; title: string; tone?: string }) {
+  return (
+    <div className="flex items-center gap-1 bg-slate-950/60 border-2 border-slate-950 px-1.5 py-0.5" title={props.title}>
+      <Sprite name={props.icon} size={16} />
+      <span className={"text-[20px] leading-none " + (props.tone ?? "text-white")}>{props.value}</span>
+    </div>
+  );
+}
+
+function PlayerCard(props: { p: Player }) {
+  const p = props.p;
+  const d = PARTIES[p.party];
+  const gov = G.governor === p.id;
+  const lim = limitOf(p);
+  const active = G.current === p.id;
+  const sectors = ownedSectors(p.id);
+  return (
+    <div className={"px-box p-2 relative " + (active ? "ring-gold" : "")} style={{ borderLeft: `10px solid ${d.color === "#1e293b" ? "#94a3b8" : d.color}` }}>
+      <div className="flex items-center gap-2">
+        <Emblem party={p.party} size={22} box />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <span className={px + " text-[9px] leading-tight truncate"} style={{ color: d.accent }}>
+              {d.short}
+            </span>
+            {gov && <Sprite name="crown" size={18} title="Gobernante con la Banda Presidencial" />}
+            {p.inTribunal && <Sprite name="t_tribunal" size={18} title="En el Tribunal" />}
+          </div>
+          <div className="text-[15px] leading-none text-slate-400">
+            {p.isBot ? "IA" : p.name}
+            {active ? " · en turno" : ""}
+          </div>
+        </div>
+        <div className="text-right" title="Años Gobernados">
+          <div className="flex items-center gap-1 justify-end">
+            <Sprite name="star" size={16} />
+            <span className={px + " text-[12px] text-amber-300"}>{p.years}</span>
+          </div>
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-1 mt-1.5">
+        <Stat icon="coin" value={`$${p.money}M`} title="Presupuesto" />
+        <Stat icon="vote" value={p.votes + (p.tempVotes ? `+${p.tempVotes}` : "")} title="Votos (Popularidad)" />
+        <Stat icon="card" value={p.hand.length} title="Cartas en mano" />
+      </div>
+      <div className="mt-1.5 flex items-center gap-1.5">
+        <Sprite name="flame" size={16} title="Escándalo" />
+        <div className="flex gap-[3px] flex-1">
+          {Array.from({ length: lim }, (_, i) => (
+            <span key={i} className="h-3.5 flex-1 border-2 border-slate-950" style={{ background: i < p.scandal ? (i >= lim - 2 ? "#ef4444" : "#f97316") : "#0f172a" }} />
+          ))}
+        </div>
+        <span className="text-[16px] leading-none text-slate-300">
+          {p.scandal}/{lim}
+        </span>
+      </div>
+      {(sectors.length > 0 || p.shield || p.fueroLeft > 0 || p.immuneRound === G.round || p.skipStrategy) && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-1">
+          {sectors.map((i) => (
+            <span key={i} className="w-3.5 h-3.5 border-2 border-slate-950" style={{ background: GROUPS[TILES[i].group!].color }} title={TILES[i].name} />
+          ))}
+          {p.shield && <Sprite name="shield" size={16} title="Auditoría Independiente armada" />}
+          {p.fueroLeft > 0 && <span className="text-[13px] bg-emerald-900 px-1 border border-slate-950">Fuero</span>}
+          {p.immuneRound === G.round && <span className="text-[13px] bg-amber-900 px-1 border border-slate-950">Inmune</span>}
+          {p.skipStrategy && <span className="text-[13px] bg-rose-900 px-1 border border-slate-950">Sabotaje</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- mano -----------------
+function CardView(props: { def: CardDef; cost: number; issue: string | null; clickable: boolean; onClick?: () => void; mini?: boolean }) {
+  const { def } = props;
+  const blue = def.color === "blue";
+  const head = blue ? "#2563eb" : "#dc2626";
+  const dim = !!props.issue;
+  return (
+    <button
+      onClick={props.onClick}
+      disabled={!props.clickable}
+      title={props.issue ?? "Jugar carta"}
+      className={"game-card text-left shrink-0 border-[3px] border-slate-950 flex flex-col " + (props.clickable && !dim ? "hover:-translate-y-2 cursor-pointer " : "") + (dim ? "opacity-60 " : "")}
+      style={{ width: props.mini ? 140 : 152, minHeight: props.mini ? 150 : 178, background: "#f1f5f9", boxShadow: "3px 3px 0 #020617", color: "#0f172a" }}
+    >
+      <div className="flex items-center justify-between px-1.5 py-1" style={{ background: head, color: "white" }}>
+        <span className={px + " text-[7px] leading-tight"}>{blue ? "AZUL" : "ROJA"}{def.tag ? ` · ${def.tag.toUpperCase()}` : ""}</span>
+        <span className="inline-flex items-center gap-0.5 bg-slate-950 px-1">
+          <Sprite name="coin" size={12} />
+          <span className="text-[16px] leading-none text-amber-300">{props.cost}</span>
+        </span>
+      </div>
+      <div className={px + " text-[8px] leading-[1.35] px-1.5 pt-1.5"}>{def.name}</div>
+      <div className="px-1.5 pb-1 pt-1 text-[15px] leading-[1.05] flex-1">{def.text}</div>
+      {def.color === "red" && (
+        <div className="px-1.5 pb-1 flex items-center gap-1 text-[14px] text-red-700">
+          <Sprite name="flame" size={12} />+{def.scandal} Escándalo
+        </div>
+      )}
+      {props.issue && <div className="bg-slate-800 text-rose-200 text-[13px] px-1 leading-tight">{props.issue}</div>}
+    </button>
+  );
+}
+
+function HandPanel(props: { viewer: Player | null; hidden: boolean }) {
+  const pr = PROMPT;
+  const v = props.viewer;
+  if (!v) return null;
+  const canPlay = !!pr && pr.kind === "strategy" && !pr.auto && pr.who === v.id;
+  return (
+    <div className="px-box p-2 mt-3">
+      <div className="flex items-center justify-between mb-1.5">
+        <div className={px + " text-[9px] text-amber-300"}>MANO · {PARTIES[v.party].short.toUpperCase()}</div>
+        <div className="text-[15px] text-slate-400">{props.hidden ? "Mano oculta" : `${v.hand.length}/${MAX_HAND} cartas · Presupuesto $${v.money}M`}</div>
+      </div>
+      {props.hidden ? (
+        <div className="text-slate-500 text-[17px] py-6 text-center">Las cartas se muestran en el turno de cada jugador.</div>
+      ) : v.hand.length === 0 ? (
+        <div className="text-slate-500 text-[17px] py-6 text-center">No tienes cartas. Cae en una Casilla de Acción para robar.</div>
+      ) : (
+        <div className="flex gap-2 overflow-x-auto pb-2 pt-2 px-1">
+          {v.hand.map((c) => {
+            const def = CARD[c.key];
+            const issue = cardIssue(v, def);
+            return <CardView key={c.uid} def={def} cost={cardCost(v, def)} issue={issue} clickable={canPlay} onClick={() => answer({ t: "card", uid: c.uid })} />;
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- modales --------------
+function Overlay(props: { z?: number; children: any; wide?: boolean }) {
+  return (
+    <div className="fixed inset-0 grid place-items-center bg-slate-950/75 p-3 overflow-y-auto" style={{ zIndex: props.z ?? 50 }}>
+      <div className={"modal-in px-box bg-slate-800 p-4 max-h-[94vh] overflow-y-auto " + (props.wide ? "w-[min(820px,96vw)]" : "w-[min(560px,96vw)]")}>{props.children}</div>
+    </div>
+  );
+}
+
+function DeciderBadge(props: { who: number }) {
+  if (props.who < 0) return null;
+  const p = G.players[props.who];
+  return (
+    <div className="flex items-center gap-2 mb-2 text-[17px]">
+      <Emblem party={p.party} size={18} box />
+      <span style={{ color: partyAccentOf(p) }}>{PARTIES[p.party].name}</span>
+      <span className="text-slate-500">decide{p.isBot ? "" : ` · ${p.name}`}</span>
+    </div>
+  );
+}
+
+function ChoiceModal(props: { pr: Prompt }) {
+  const { pr } = props;
+  return (
+    <Overlay z={60}>
+      <DeciderBadge who={pr.who} />
+      <h2 className={px + " text-[12px] text-amber-300 mb-2 leading-relaxed"}>{pr.title}</h2>
+      {pr.body && <p className="text-[19px] leading-tight text-slate-200 whitespace-pre-line mb-3">{pr.body}</p>}
+      <div className="flex flex-col gap-2">
+        {(pr.options ?? []).map((o) => (
+          <button
+            key={o.id}
+            disabled={o.disabled}
+            onClick={() => answer(o.id)}
+            className={"opt text-left border-[3px] border-slate-950 px-3 py-2 " + (o.ghost ? "bg-slate-700" : "bg-slate-900")}
+            style={{ boxShadow: "3px 3px 0 #020617", borderLeft: `10px solid ${o.ghost ? "#475569" : (o.color ?? "#eab308")}` }}
+          >
+            <div className={px + " text-[10px] leading-relaxed text-white"}>{o.label}</div>
+            {o.sub && <div className="text-[17px] leading-tight text-slate-300 mt-0.5">{o.sub}</div>}
+          </button>
+        ))}
+      </div>
+    </Overlay>
+  );
+}
+
+function DebateModal(props: { pr: Prompt }) {
+  const { pr } = props;
+  const d: DebateDef = pr.data.d;
+  const sides: { pid: number; post: "A" | "B" }[] = pr.data.sides;
+  const voters: number[] = pr.data.voters;
+  const humanVoters = voters.filter((v) => !G.players[v].isBot);
+  const [votes, setVotes] = useState<Record<number, number>>({});
+  const [left, setLeft] = useState<number>(pr.data.seconds);
+  const done = useRef(false);
+  const finish = () => {
+    if (done.current) return;
+    done.current = true;
+    answer(votes);
+  };
+  const votesRef = useRef(votes);
+  votesRef.current = votes;
+  useEffect(() => {
+    if (pr.auto) return;
+    const t = setInterval(() => setLeft((x) => x - 1), 1000);
+    return () => clearInterval(t);
+  }, [pr.id]);
+  useEffect(() => {
+    if (pr.auto) return;
+    if (left <= 0 && !done.current) {
+      done.current = true;
+      answer(votesRef.current);
+    }
+  }, [left]);
+  useEffect(() => {
+    if (pr.auto || done.current) return;
+    if (humanVoters.length > 0 && humanVoters.every((v) => votes[v] !== undefined)) {
+      const t = setTimeout(() => finish(), 600);
+      return () => clearTimeout(t);
+    }
+  }, [votes]);
+  const tally = [0, 1].map((i) => Object.values(votes).filter((x) => x === i).length);
+  return (
+    <Overlay z={55} wide>
+      <h2 className={px + " text-[12px] text-amber-300 leading-relaxed"}>DEBATE NACIONAL · {d.title.toUpperCase()}</h2>
+      {d.social && <div className="text-[15px] text-rose-300 mb-1">Tema social/sindical: Alianza del Progreso recibe -1 voto.</div>}
+      <div className="grid sm:grid-cols-2 gap-3 my-3">
+        {sides.map((s, i) => {
+          const p = G.players[s.pid];
+          const post = s.post === "A" ? d.a : d.b;
+          return (
+            <div key={i} className="border-[3px] border-slate-950 bg-slate-900 p-2" style={{ borderTop: `8px solid ${partyColorOf(p) === "#1e293b" ? "#94a3b8" : partyColorOf(p)}` }}>
+              <div className="flex items-center gap-2 mb-1">
+                <Emblem party={p.party} size={20} box />
+                <div>
+                  <div className={px + " text-[9px]"} style={{ color: partyAccentOf(p) }}>{PARTIES[p.party].short}</div>
+                  <div className="text-[15px] text-slate-400 leading-none">{i === 0 ? "Quien abre el debate" : "Rival"} · Postura {s.post}</div>
+                </div>
+                <div className={px + " text-[16px] ml-auto text-amber-300"}>{tally[i]}</div>
+              </div>
+              <div className="text-[18px] leading-tight text-slate-200">{post.text}</div>
+              {G.owners[PRENSA_IDX] === s.pid && <div className="text-[14px] text-sky-300 mt-1">Dueño de Prensa y TV: +1 voto</div>}
+            </div>
+          );
+        })}
+      </div>
+      {voters.length === 0 ? (
+        <div className="text-[18px] text-slate-300">Solo hay dos partidos: la Opinión Pública (3 votos) decide…</div>
+      ) : pr.auto ? (
+        <div className="text-[18px] text-slate-300">Los votantes deliberan<span className="dots"></span></div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {voters.map((vid) => {
+            const v = G.players[vid];
+            if (v.isBot) return (
+              <div key={vid} className="flex items-center gap-2 text-[17px] text-slate-400">
+                <Emblem party={v.party} size={14} box /> {PARTIES[v.party].short} (IA) votará al resolverse el tiempo
+              </div>
+            );
+            return (
+              <div key={vid} className="flex flex-wrap items-center gap-2 bg-slate-900 border-2 border-slate-950 p-1.5">
+                <span className="inline-flex items-center gap-1.5 min-w-[150px] text-[17px]" style={{ color: partyAccentOf(v) }}>
+                  <Emblem party={v.party} size={14} box /> {PARTIES[v.party].short}
+                </span>
+                {sides.map((s, i) => (
+                  <button key={i} onClick={() => setVotes({ ...votes, [vid]: i })} className={"px-btn !text-[9px] !py-2 " + (votes[vid] === i ? "" : "!bg-slate-600 !text-white")}>
+                    {votes[vid] === i ? "✔ " : ""}Votar {PARTIES[G.players[s.pid].party].short}
+                  </button>
+                ))}
+              </div>
+            );
+          })}
+          <div className="flex items-center justify-between mt-1">
+            <div className="flex items-center gap-2 flex-1">
+              <div className="flex-1 h-3 bg-slate-950 border-2 border-slate-950">
+                <div className="h-full bg-amber-400" style={{ width: `${Math.max(0, (left / pr.data.seconds) * 100)}%`, transition: "width 1s linear" }} />
+              </div>
+              <span className={px + " text-[11px] text-amber-300 w-8"}>{Math.max(0, left)}</span>
+            </div>
+            <button className="px-btn ml-3 !text-[9px]" onClick={finish}>Resolver ahora</button>
+          </div>
+        </div>
+      )}
+    </Overlay>
+  );
+}
+
+function TradeModal(props: { pr: Prompt }) {
+  const { pr } = props;
+  const me = G.players[pr.who];
+  const partners: number[] = pr.data.partners;
+  const [partner, setPartner] = useState<number>(partners[0]);
+  const [giveMoney, setGiveMoney] = useState(0);
+  const [askMoney, setAskMoney] = useState(0);
+  const [askCards, setAskCards] = useState(0);
+  const [giveCards, setGiveCards] = useState<number[]>([]);
+  const q = G.players[partner];
+  const err =
+    giveMoney > me.money ? "No tienes tanto dinero."
+    : askMoney > q.money ? "Ese partido no tiene tanto dinero."
+    : askCards > q.hand.length ? "Ese partido no tiene tantas cartas."
+    : me.hand.length - giveCards.length + askCards > MAX_HAND ? "Tu mano superaría 6 cartas."
+    : q.hand.length - askCards + giveCards.length > MAX_HAND ? "Su mano superaría 6 cartas."
+    : giveMoney + askMoney + askCards + giveCards.length === 0 ? "Propón algo."
+    : null;
+  const num = (setter: (n: number) => void, max: number) => (e: any) => setter(Math.max(0, Math.min(max, Number(e.target.value) || 0)));
+  return (
+    <Overlay z={60} wide>
+      <DeciderBadge who={pr.who} />
+      <h2 className={px + " text-[12px] text-amber-300 mb-1 leading-relaxed"}>CUMBRE DE COALICIONES</h2>
+      <p className="text-[18px] text-slate-300 mb-2">Ya limpiaste 1 Escándalo. Puedes negociar dinero o cartas con otro partido (o salir sin acuerdo).</p>
+      <div className="flex flex-wrap gap-2 mb-3">
+        {partners.map((id) => (
+          <button key={id} onClick={() => { setPartner(id); setAskCards(0); }} className={"px-btn !text-[9px] !py-2 " + (partner === id ? "" : "!bg-slate-600 !text-white")}>
+            {PARTIES[G.players[id].party].short}
+          </button>
+        ))}
+      </div>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <div className="bg-slate-900 border-[3px] border-slate-950 p-2">
+          <div className={px + " text-[9px] text-emerald-300 mb-1"}>TÚ DAS</div>
+          <label className="flex items-center justify-between text-[18px] mb-1">Dinero ($M, máx {me.money})
+            <input type="number" min={0} max={me.money} value={giveMoney} onChange={num(setGiveMoney, me.money)} className="w-16 bg-slate-950 border-2 border-slate-600 px-1 text-right" />
+          </label>
+          <div className="text-[16px] text-slate-400 mb-1">Cartas de tu mano:</div>
+          <div className="flex flex-wrap gap-1">
+            {me.hand.map((c) => {
+              const d = CARD[c.key];
+              const on = giveCards.includes(c.uid);
+              return (
+                <button key={c.uid} onClick={() => setGiveCards(on ? giveCards.filter((x) => x !== c.uid) : [...giveCards, c.uid])} className={"text-[15px] leading-tight px-1.5 py-1 border-2 border-slate-950 " + (on ? "bg-amber-400 text-slate-900" : "bg-slate-700")} style={{ borderLeft: `6px solid ${d.color === "blue" ? "#2563eb" : "#dc2626"}` }}>
+                  {d.name}
+                </button>
+              );
+            })}
+            {me.hand.length === 0 && <span className="text-slate-500 text-[16px]">Sin cartas</span>}
+          </div>
+        </div>
+        <div className="bg-slate-900 border-[3px] border-slate-950 p-2">
+          <div className={px + " text-[9px] text-sky-300 mb-1"}>PIDES A {PARTIES[q.party].short.toUpperCase()}</div>
+          <label className="flex items-center justify-between text-[18px] mb-1">Dinero ($M, máx {q.money})
+            <input type="number" min={0} max={q.money} value={askMoney} onChange={num(setAskMoney, q.money)} className="w-16 bg-slate-950 border-2 border-slate-600 px-1 text-right" />
+          </label>
+          <label className="flex items-center justify-between text-[18px]">Cartas al azar (máx {q.hand.length})
+            <input type="number" min={0} max={q.hand.length} value={askCards} onChange={num(setAskCards, q.hand.length)} className="w-16 bg-slate-950 border-2 border-slate-600 px-1 text-right" />
+          </label>
+        </div>
+      </div>
+      {err && <div className="text-rose-300 text-[17px] mt-2">{err}</div>}
+      <div className="flex gap-2 mt-3 justify-end">
+        <button className="px-btn !bg-slate-600 !text-white" onClick={() => answer(null)}>Sin acuerdo</button>
+        <button className="px-btn" disabled={!!err} onClick={() => answer({ partner, giveMoney, giveCards, askMoney, askCards })}>Proponer</button>
+      </div>
+    </Overlay>
+  );
+}
+
+function ElectionOverlay() {
+  const el = G.election!;
+  const max = Math.max(8, ...Object.values(el.counts).map((x) => x + 1));
+  const rows = [...G.players];
+  return (
+    <div className="fixed inset-0 grid place-items-center bg-slate-950/80 p-3" style={{ zIndex: 45 }}>
+      <div className="modal-in px-box bg-slate-800 p-4 w-[min(760px,96vw)]">
+        <div className="flex items-center gap-2 mb-1">
+          <Sprite name="vote" size={28} />
+          <h2 className={px + " text-[13px] text-amber-300"}>ELECCIONES ANUALES · AÑO {G.round}</h2>
+        </div>
+        <p className="text-[19px] text-slate-200 leading-tight mb-3 min-h-[44px]">{el.msg}</p>
+        <div className="flex flex-col gap-2">
+          {rows.map((p) => {
+            const shown = el.shown[p.id] ?? 0;
+            const total = el.counts[p.id];
+            const winner = el.winner === p.id;
+            return (
+              <div key={p.id} className="flex items-center gap-2">
+                <div className="w-[150px] flex items-center gap-1.5 text-[17px]" style={{ color: partyAccentOf(p) }}>
+                  <Emblem party={p.party} size={16} box /> {PARTIES[p.party].short}
+                  {winner && <Sprite name="crown" size={18} />}
+                </div>
+                <div className="flex-1 h-6 bg-slate-950 border-[3px] border-slate-950 relative">
+                  <div className="h-full" style={{ width: `${(shown / max) * 100}%`, background: partyColorOf(p) === "#1e293b" ? "#64748b" : partyColorOf(p), transition: "width .12s steps(4)" }} />
+                </div>
+                <div className={px + " text-[12px] w-12 text-right " + (winner ? "text-amber-300" : "text-white")}>{el.stage === "count" || el.stage === "result" ? shown : p.votes}</div>
+              </div>
+            );
+          })}
+        </div>
+        {el.stage === "lastminute" && <div className="mt-3 text-[16px] text-slate-400">Los partidos pueden jugar 1 carta de Última Hora…</div>}
+        {PROMPT && !PROMPT.auto && PROMPT.data?.inElection && (
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <span className="text-[17px] text-slate-400">Año {G.round}: {G.round >= G.total ? "fin de la campaña" : "comienza un nuevo año"}</span>
+            <button className="px-btn" onClick={() => answer("ok")}>{G.round >= G.total ? "Ver resultados" : "Siguiente año"}</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TileModal(props: { i: number; onClose: () => void }) {
+  const t = TILES[props.i];
+  const g = t.group ? GROUPS[t.group] : null;
+  const owner = G.owners[props.i];
+  const mono = owner !== null && g ? ownsGroup(owner, t.group!) : false;
+  return (
+    <Overlay z={40}>
+      <div className="flex items-center gap-3 mb-2">
+        <Sprite name={tileIcon(t)} size={40} />
+        <div>
+          <div className={px + " text-[11px] text-amber-300 leading-relaxed"}>{t.name}</div>
+          <div className="text-[16px] text-slate-400">Casilla {t.n}{g ? ` · ${g.name} (${g.sector})` : ""}</div>
+        </div>
+      </div>
+      {t.type === "sector" && (
+        <div className="grid grid-cols-3 gap-2 mb-2">
+          <Stat icon="coin" value={`$${t.cost}M`} title="Costo de compra" />
+          <Stat icon="coin" value={`$${t.fee}M`} title="Tarifa" tone="text-rose-300" />
+          <Stat icon="vote" value={`+${t.votes}`} title="Votos al comprar" tone="text-emerald-300" />
+        </div>
+      )}
+      {t.type === "sector" && (
+        <div className="text-[18px] leading-tight text-slate-200 mb-2">
+          Costo ${t.cost}M · Tarifa ${t.fee}M (x2 con Monopolio: ${(t.fee ?? 0) * 2}M) · +{t.votes} Votos al comprar.
+          <br />
+          Pareja del mismo color: <b>{groupIdx(t.group!).map((i) => TILES[i].name).join(" + ")}</b>. Con ambos: tarifa x2 y +1 Voto al iniciar cada año.
+          <br />
+          {owner === null ? <span className="text-emerald-300">Sector libre.</span> : <span>Dueño: <b style={{ color: partyAccentOf(G.players[owner]) }}>{PARTIES[G.players[owner].party].name}</b>{mono ? " (Monopolio)" : ""}</span>}
+        </div>
+      )}
+      {t.note && <div className="text-[18px] leading-tight text-slate-300 mb-2">{t.note}</div>}
+      <button className="px-btn" onClick={props.onClose}>Cerrar</button>
+    </Overlay>
+  );
+}
+
+// ---------------------------------------------------------------- manual ---------------
+function Manual(props: { onClose: () => void }) {
+  const H = (p: { children: any }) => <h3 className={px + " text-[10px] text-amber-300 mt-4 mb-1 leading-relaxed"}>{p.children}</h3>;
+  const Li = (p: { children: any }) => <li className="mb-0.5">{p.children}</li>;
+  return (
+    <Overlay z={70} wide>
+      <div className="flex items-center justify-between mb-2">
+        <h2 className={px + " text-[13px] text-amber-300"}>MANUAL Y REGLAS</h2>
+        <button className="px-btn !text-[9px]" onClick={props.onClose}>Cerrar</button>
+      </div>
+      <div className="text-[19px] leading-tight text-slate-200 manual">
+        <H>OBJETIVO</H>
+        <p>Gobierna la mayor cantidad de años. Al terminar la última ronda gana quien tenga más <b>Años Gobernados</b>. Desempates: menor Escándalo actual y luego más Votos.</p>
+        <H>RECURSOS</H>
+        <ul className="list-disc pl-5">
+          <Li><b>Presupuesto ($M)</b>: inicio $10M (según partido).</Li>
+          <Li><b>Votos</b>: tu popularidad; empiezas con 5. Deciden las elecciones. Nunca bajan de 0.</Li>
+          <Li><b>Escándalo</b>: límite 5 fichas (6 para Orden y Tradición). Al alcanzarlo vas al Tribunal.</Li>
+          <Li><b>Mano</b>: 2 cartas Azules y 2 Rojas al inicio, máximo 6. Con la mano llena, la carta robada se descarta.</Li>
+        </ul>
+        <H>FLUJO DEL TURNO</H>
+        <ol className="list-decimal pl-5">
+          <Li>Pulsa <b>Lanzar dados</b>: tu ficha avanza casilla por casilla en sentido horario.</Li>
+          <Li>Se resuelve la casilla (compra, debate, carta, crisis…).</Li>
+          <Li><b>Fase de Estrategia</b>: haz clic en hasta 2 cartas de tu mano para jugarlas (las que necesitan objetivo te piden elegir rival). Luego pulsa <b>Terminar turno</b>.</Li>
+        </ol>
+        <p className="mt-1">Cuando todos jugaron su turno termina el Año y se celebran las <b>Elecciones</b>.</p>
+        <H>ELECCIONES ANUALES (FIN DE RONDA)</H>
+        <ol className="list-decimal pl-5">
+          <Li><b>Desgaste</b>: el Gobernante pierde 2 Votos (3 si es Frente Popular Unido).</Li>
+          <Li><b>Última Hora</b>: cada partido puede jugar 1 carta de su mano antes del conteo (Compra de Votos aporta aquí sus +5 temporales).</Li>
+          <Li><b>Conteo</b>: gana quien tenga más votos (más los temporales). Desempate: menor Escándalo, más Votos, más Presupuesto.</Li>
+          <Li>El ganador recibe la <b>Banda Presidencial</b> y +1 <b>Año Gobernado</b>. Maquinaria Pragmática pierde -1 Voto si no gana.</Li>
+        </ol>
+        <p className="mt-1">Al iniciar el Año 1 un dado reparte la Banda Presidencial. Al iniciar cada año, cada Monopolio da +1 Voto a su dueño.</p>
+        <H>CASILLAS DEL TABLERO</H>
+        <ul className="list-disc pl-5">
+          <Li><b>Palacio de Gobierno (Salida)</b>: al pasar o caer cobras $3M ($4M si eres Gobernante).</Li>
+          <Li><b>Tribunal y Auditoría</b>: de visita, sin efecto. Con Escándalo máximo vas directo: pierdes la mitad de tus Votos y la Banda Presidencial. En tu siguiente turno pagas $3M de fianza para salir (tu Escándalo baja a 2). Sin dinero: pierdes el movimiento y cobras $2M.</Li>
+          <Li><b>Cumbre de Coaliciones</b>: limpias 1 Escándalo y puedes negociar dinero o cartas con otro partido.</Li>
+          <Li><b>Crisis Nacional</b>: obliga al Gobernante actual (caiga quien caiga) a resolver una Crisis eligiendo entre dos opciones.</Li>
+          <Li><b>Casillas de Acción</b> (3, 13, 20, 26): robas 1 carta Azul o 1 Roja.</Li>
+          <Li><b>Debate Nacional</b> (5, 11, 18, 25): eliges rival y postura; los demás votan en 30 segundos. Ganador +3 Votos y el efecto de su postura; perdedor -1 Voto.</Li>
+        </ul>
+        <H>SECTORES (16 CASILLAS, 8 PAREJAS DE COLOR)</H>
+        <ul className="list-disc pl-5">
+          <Li>Compra un sector libre al caer: pagas el costo y ganas Votos.</Li>
+          <Li>Si caes en un sector rival pagas la tarifa a su dueño. Con <b>Monopolio</b> (ambos del mismo color) la tarifa se duplica.</Li>
+          <Li><b>Compra Hostil</b>: en un sector rival que no sea parte de un Monopolio puedes pagar el costo original al dueño (además de la tarifa) y quedártelo.</Li>
+          <Li>Prensa y TV da +1 voto en los Debates a su dueño.</Li>
+          <Li>Si no puedes pagar una tarifa, pagas lo que tengas y pierdes 1 Voto por cada $1M faltante (máx. 3).</Li>
+        </ul>
+        <H>CARTAS</H>
+        <p><b>Azules (Gestión Transparente)</b>: dan votos, limpian Escándalo o protegen. <b>Rojas (Corrupción)</b>: más potentes, pero suman Escándalo. <b>Escudos</b>: Auditoría Independiente anula la próxima carta Roja dirigida a ti (+1 Escándalo al atacante); Fuero a Denunciantes refleja durante 1 ronda el daño de votos de cartas Rojas.</p>
+        <p className="mt-1">Mazo Amarillo: 10 Debates Nacionales. Mazo Morado: 6 Crisis Nacionales.</p>
+        <H>PARTIDOS</H>
+        {PARTY_IDS.map((id) => {
+          const d = PARTIES[id];
+          return (
+            <div key={id} className="mb-2 border-l-8 pl-2" style={{ borderColor: d.color === "#1e293b" ? "#94a3b8" : d.color }}>
+              <div className="flex items-center gap-2"><Emblem party={id} size={16} box /><b style={{ color: d.accent }}>{d.name}</b><span className="text-slate-500">· inicio ${d.startMoney}M</span></div>
+              <div className="text-emerald-300">Pasiva: {d.passive.join(" ")}</div>
+              <div className="text-rose-300">Debilidad: {d.weak.join(" ")}</div>
+            </div>
+          );
+        })}
+        <H>NOTAS DE INTERPRETACIÓN</H>
+        <ul className="list-disc pl-5 text-slate-300">
+          <Li>El efecto de la postura ganadora de un Debate se suma al +3/-1 base; «propios» se aplica al ganador y «rival» al perdedor.</Li>
+          <Li>Modo Sigilo: reduce en 1 el Escándalo que suma esa carta (mínimo 1) y oculta quién la jugó en el log.</Li>
+          <Li>Soborno a Medios protege de toda pérdida de votos hasta el final de la ronda (incluido el desgaste anual).</Li>
+          <Li>Con 2 jugadores un debate no tiene votantes: la Opinión Pública (3 votos al azar ponderados por Votos) decide.</Li>
+          <Li>En el Plebiscito el «Sí» necesita mayoría estricta; el que lo convoca vota «Sí» automáticamente.</Li>
+        </ul>
+      </div>
+    </Overlay>
+  );
+}
+
+// ---------------------------------------------------------------- final ----------------
+function EndScreen(props: { onMenu: () => void }) {
+  const st = standings();
+  const w = st[0];
+  return (
+    <Overlay z={80} wide>
+      <div className="text-center">
+        <Sprite name="crown" size={56} />
+        <h2 className={px + " text-[16px] text-amber-300 mt-2 leading-relaxed"}>¡{PARTIES[w.party].name.toUpperCase()} GANA LA CAMPAÑA!</h2>
+        <p className="text-[20px] text-slate-300 mb-3">{w.years} Años Gobernados de {G.total} · {w.isBot ? "IA" : w.name}</p>
+      </div>
+      <div className="flex flex-col gap-2 mb-4">
+        {st.map((p, i) => (
+          <div key={p.id} className="flex items-center gap-3 bg-slate-900 border-[3px] border-slate-950 px-2 py-1.5" style={{ borderLeft: `10px solid ${partyColorOf(p) === "#1e293b" ? "#94a3b8" : partyColorOf(p)}` }}>
+            <span className={px + " text-[12px] text-amber-300 w-6"}>{i + 1}</span>
+            <Emblem party={p.party} size={18} box />
+            <span className="flex-1 text-[19px]" style={{ color: partyAccentOf(p) }}>{PARTIES[p.party].name}</span>
+            <span className="flex items-center gap-1 text-[19px]"><Sprite name="star" size={16} />{p.years}</span>
+            <span className="flex items-center gap-1 text-[19px]"><Sprite name="flame" size={16} />{p.scandal}</span>
+            <span className="flex items-center gap-1 text-[19px]"><Sprite name="vote" size={16} />{p.votes}</span>
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-2 justify-center">
+        <button className="px-btn" onClick={props.onMenu}>Nueva campaña</button>
+      </div>
+    </Overlay>
+  );
+}
+
+// ---------------------------------------------------------------- inicio ---------------
+function Setup() {
+  const [mode, setMode] = useState<"solo" | "local">("solo");
+  const [count, setCount] = useState(2);
+  const [years, setYears] = useState(8);
+  const [parties, setParties] = useState<PartyId[]>(["alianza", "frente", "orden", "verde"]);
+  const [names, setNames] = useState<string[]>(["Jugador 1", "Jugador 2", "Jugador 3", "Jugador 4"]);
+  const [info, setInfo] = useState<PartyId>("alianza");
+  const [manual, setManual] = useState(false);
+  const seatCount = mode === "solo" ? 1 : count;
+  const seats = parties.slice(0, seatCount);
+  const setParty = (seat: number, id: PartyId) => {
+    const next = [...parties];
+    const clash = next.findIndex((x, i) => x === id && i !== seat);
+    if (clash >= 0) next[clash] = next[seat]; // intercambia para no repetir
+    next[seat] = id;
+    setParties(next);
+    setInfo(id);
+  };
+  const start = () =>
+    startGame({
+      mode,
+      seats: seats.map((party, i) => ({ party, name: (names[i] || `Jugador ${i + 1}`).trim() })),
+      years,
+    });
+  const inf = PARTIES[info];
+  return (
+    <div className="min-h-screen p-3 sm:p-6 flex flex-col items-center">
+      <div className="w-full max-w-[1000px]">
+        <div className="text-center mb-4">
+          <div className="flex justify-center gap-3 mb-2">
+            <Sprite name="crown" size={40} />
+            <Sprite name="vote" size={40} />
+            <Sprite name="star" size={40} />
+          </div>
+          <h1 className={px + " text-[22px] sm:text-[30px] text-amber-400 title-glow leading-relaxed"}>CAMPAÑA Y PODER</h1>
+          <p className="text-[22px] text-slate-300">Estrategia política por turnos · tablero, debates, votos y corrupción</p>
+        </div>
+        <div className="grid md:grid-cols-[1fr_320px] gap-4">
+          <div className="flex flex-col gap-4">
+            <div className="px-box p-3">
+              <div className={px + " text-[10px] text-amber-300 mb-2"}>MODO DE JUEGO</div>
+              <div className="flex flex-wrap gap-2">
+                <button className={"px-btn " + (mode === "solo" ? "" : "!bg-slate-600 !text-white")} onClick={() => setMode("solo")}>1 Jugador vs 3 Bots</button>
+                <button className={"px-btn " + (mode === "local" ? "" : "!bg-slate-600 !text-white")} onClick={() => setMode("local")}>Multijugador local</button>
+              </div>
+              {mode === "local" && (
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="text-[19px]">Jugadores:</span>
+                  {[2, 3, 4].map((n) => (
+                    <button key={n} className={"px-btn !px-3 " + (count === n ? "" : "!bg-slate-600 !text-white")} onClick={() => setCount(n)}>{n}</button>
+                  ))}
+                  <span className="text-[16px] text-slate-400">en el mismo dispositivo</span>
+                </div>
+              )}
+            </div>
+            <div className="px-box p-3">
+              <div className={px + " text-[10px] text-amber-300 mb-2"}>PARTIDOS POLÍTICOS</div>
+              <div className="flex flex-col gap-3">
+                {seats.map((sel, seat) => (
+                  <div key={seat}>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-[19px] text-slate-300">{mode === "solo" ? "Tu partido" : `Jugador ${seat + 1}`}</span>
+                      {mode === "local" && <input value={names[seat]} onChange={(e) => { const n = [...names]; n[seat] = e.target.value; setNames(n); }} maxLength={14} className="bg-slate-950 border-2 border-slate-600 px-2 text-[19px] w-40" />}
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                      {PARTY_IDS.map((id) => {
+                        const d = PARTIES[id];
+                        const takenBy = seats.findIndex((x, i) => x === id && i !== seat);
+                        return (
+                          <button key={id} onClick={() => setParty(seat, id)} onMouseEnter={() => setInfo(id)} disabled={takenBy >= 0} className={"flex items-center gap-1.5 text-left px-1.5 py-1 border-[3px] " + (sel === id ? "border-amber-400 bg-slate-700" : "border-slate-950 bg-slate-900") + (takenBy >= 0 ? " opacity-35" : " hover:bg-slate-700")} style={{ boxShadow: "2px 2px 0 #020617" }}>
+                            <Emblem party={id} size={16} box />
+                            <span className="text-[16px] leading-none" style={{ color: d.accent }}>{d.short}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {mode === "solo" && <div className="text-[16px] text-slate-400 mt-2">Los 3 bots reciben partidos distintos al azar.</div>}
+            </div>
+            <div className="px-box p-3">
+              <div className={px + " text-[10px] text-amber-300 mb-2"}>DURACIÓN DE LA PARTIDA</div>
+              <div className="flex gap-2 items-center">
+                {[6, 8, 10].map((y) => (
+                  <button key={y} className={"px-btn " + (years === y ? "" : "!bg-slate-600 !text-white")} onClick={() => setYears(y)}>{y} Años</button>
+                ))}
+                <span className="text-[16px] text-slate-400">rondas · por defecto 8</span>
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-col gap-4">
+            <div className="px-box p-3" style={{ borderTop: `8px solid ${inf.color === "#1e293b" ? "#94a3b8" : inf.color}` }}>
+              <div className="flex items-center gap-2 mb-2">
+                <Emblem party={info} size={28} box />
+                <div>
+                  <div className={px + " text-[10px] leading-relaxed"} style={{ color: inf.accent }}>{inf.name}</div>
+                  <div className="text-[17px] text-slate-400 italic">«{inf.slogan}»</div>
+                </div>
+              </div>
+              <div className="text-[18px] leading-tight">
+                <div className="text-slate-300 mb-1">Presupuesto inicial: <b className="text-amber-300">${inf.startMoney}M</b></div>
+                <div className="text-emerald-300 mb-1">+ {inf.passive.join(" + ")}</div>
+                <div className="text-rose-300">- {inf.weak.join(" - ")}</div>
+              </div>
+            </div>
+            <button className="px-btn !text-[13px] !py-4" onClick={start}>¡Comenzar campaña!</button>
+            <button className="px-btn !bg-slate-600 !text-white" onClick={() => setManual(true)}>Manual y reglas</button>
+          </div>
+        </div>
+      </div>
+      {manual && <Manual onClose={() => setManual(false)} />}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- partida --------------
+function viewerOf(): { viewer: Player | null; hidden: boolean } {
+  const hs = humans();
+  if (hs.length === 0) return { viewer: null, hidden: false };
+  if (G.mode === "solo") return { viewer: hs[0], hidden: false };
+  const pr = PROMPT;
+  const cur = G.current >= 0 ? G.players[G.current] : null;
+  if (pr && pr.kind === "hotseat") return { viewer: G.players[pr.who], hidden: true };
+  if (cur && !cur.isBot) return { viewer: cur, hidden: false };
+  if (pr && pr.who >= 0 && !G.players[pr.who].isBot) return { viewer: G.players[pr.who], hidden: false };
+  return { viewer: hs[0], hidden: true };
+}
+
+function GameScreen() {
+  const [tile, setTile] = useState<number | null>(null);
+  const [manual, setManual] = useState(false);
+  const [fast, setFast] = useState(false);
+  const { viewer, hidden } = viewerOf();
+  const pr = PROMPT;
+  const gov = G.governor !== null ? G.players[G.governor] : null;
+  const toggleFast = () => {
+    const f = !fast;
+    setFast(f);
+    SPEED = f ? 0.4 : 1;
+    BOT_MS = f ? 250 : 650;
+  };
+  return (
+    <div className="min-h-screen p-2 sm:p-4">
+      <header className="max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-2 px-box px-3 py-2">
+        <div className="flex items-center gap-2">
+          <Sprite name="crown" size={26} />
+          <h1 className={px + " text-[12px] sm:text-[15px] text-amber-400 title-glow"}>CAMPAÑA Y PODER</h1>
+        </div>
+        <div className="flex items-center gap-3 text-[19px]">
+          <span className={px + " text-[10px] text-amber-300"}>AÑO {G.round}/{G.total}</span>
+          <span className="flex items-center gap-1 text-slate-300"><Sprite name="crown" size={16} />{gov ? <b style={{ color: partyAccentOf(gov) }}>{nm(gov)}</b> : "Vacante"}</span>
+        </div>
+        <div className="flex gap-2">
+          <button className="px-btn !text-[9px] !py-2 !bg-slate-600 !text-white" onClick={toggleFast}>Ritmo: {fast ? "Rápido" : "Normal"}</button>
+          <button className="px-btn !text-[9px] !py-2" onClick={() => setManual(true)}>Manual y reglas</button>
+          <button className="px-btn !text-[9px] !py-2 !bg-rose-700 !text-white" onClick={() => { if (window.confirm("¿Abandonar la partida actual?")) resetGame(); }}>Salir</button>
+        </div>
+      </header>
+      <div className="max-w-[1280px] mx-auto mt-3 flex flex-col xl:flex-row gap-4">
+        <div className="flex-1 min-w-0">
+          <Board onTile={setTile}>
+            <CenterPanel />
+          </Board>
+          <HandPanel viewer={viewer} hidden={hidden} />
+        </div>
+        <aside className="xl:w-[330px] flex flex-col gap-3">
+          {G.players.map((p) => (
+            <PlayerCard key={p.id} p={p} />
+          ))}
+        </aside>
+      </div>
+      {tile !== null && <TileModal i={tile} onClose={() => setTile(null)} />}
+      {G.election && <ElectionOverlay />}
+      {pr && pr.show && !pr.data?.inElection && (pr.kind === "choice" || pr.kind === "notice" || pr.kind === "hotseat") && <ChoiceModal key={pr.id} pr={pr} />}
+      {pr && pr.show && pr.kind === "debateVote" && <DebateModal key={pr.id} pr={pr} />}
+      {pr && pr.show && pr.kind === "trade" && <TradeModal key={pr.id} pr={pr} />}
+      {manual && <Manual onClose={() => setManual(false)} />}
+      {G.over && <EndScreen onMenu={resetGame} />}
+    </div>
+  );
+}
+
+function App() {
+  useVersion();
+  return G ? <GameScreen /> : <Setup />;
+}
+
+ReactDOM.createRoot(document.getElementById("root")!).render(<App />);
