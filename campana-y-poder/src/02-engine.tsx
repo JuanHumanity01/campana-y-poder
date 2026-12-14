@@ -59,6 +59,8 @@ interface Game {
   log: LogEntry[];
   dice: { a: number; b: number; rolling: boolean; single?: boolean };
   banner: { title: string; body: string; tone: string } | null;
+  /** Última casilla en la que se detuvo una ficha (la UI muestra su ficha con historia). */
+  landed: { i: number; id: number; who: number } | null;
   election: ElectionState | null;
   over: boolean;
   uid: number;
@@ -314,6 +316,7 @@ function createGame(cfg: Config): Game {
     log: [],
     dice: { a: 1, b: 1, rolling: false },
     banner: null,
+    landed: null,
     election: null,
     over: false,
     uid: 0,
@@ -467,10 +470,12 @@ async function movePlayer(p: Player, steps: number) {
   for (let i = 0; i < steps; i++) {
     p.pos = (p.pos + 1) % BOARD;
     emit();
-    await sleep(170);
+    await sleep(300);
     if (p.pos === 0) passGo(p);
   }
 }
+
+let LAND_SEQ = 0;
 
 function passGo(p: Player) {
   let pay = isGov(p) ? 4 : 3;
@@ -483,6 +488,9 @@ function passGo(p: Player) {
 
 async function landOn(p: Player) {
   const t = TILES[p.pos];
+  G.landed = { i: p.pos, id: ++LAND_SEQ, who: p.id };
+  emit();
+  await sleep(p.isBot ? 1500 : 1100); // tiempo para leer la ficha de la casilla antes de resolverla
   switch (t.type) {
     case "go":
       log(`${nm(p)} cae en el Palacio de Gobierno.`);
@@ -808,7 +816,7 @@ async function applyCard(key: string, c: CardCtx) {
         while (p.pos !== idx) {
           p.pos = (p.pos + 1) % BOARD;
           emit();
-          await sleep(150);
+          await sleep(260);
           if (p.pos === 0) passGo(p);
         }
         await landOn(p);

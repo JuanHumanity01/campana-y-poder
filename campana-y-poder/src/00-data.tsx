@@ -158,6 +158,37 @@ const TILES: Tile[] = [
   { n: 27, type: "sector", name: "Banca Central", group: "azul", cost: 7, fee: 4, votes: 3 },
   { n: 28, type: "sector", name: "Comercio Exterior", group: "azul", cost: 8, fee: 4, votes: 3 },
 ];
+/** Una historia breve por casilla (índice 0-27), mostrada al caer en ella. */
+const LORE: string[] = [
+  "Sede histórica del poder. Cada campaña empieza, y cada Gobernante rinde cuentas, bajo sus balcones.",
+  "El acueducto que llevó agua potable a los barrios del sur. Quien lo controla, controla la gratitud de miles de hogares.",
+  "Un sobre sellado llega a tu despacho: puede ser un favor político o un escándalo esperando estallar.",
+  "Las guaguas y el metro mueven a la ciudad cada mañana. Un retraso se vuelve titular, y el titular, votos perdidos.",
+  "Luces, cámaras y un atril. El país entero escucha: una buena frase vale más que mil promesas.",
+  "Los edificios del programa «Techo Digno» cambiaron el horizonte de la periferia. Cada llave entregada es un voto agradecido.",
+  "El antiguo basurero ahora es parque. Las familias del domingo recuerdan quién cortó la cinta.",
+  "Los jueces no olvidan. Muchos gobernantes cruzaron estas puertas como poderosos y salieron como expedientes.",
+  "Pupitres, tiza y maestros con vocación. Una inversión que rinde frutos en la próxima generación de votantes.",
+  "Aulas donde se forjan los líderes de mañana y los críticos de hoy. Aquí nacen casi todas las ideas del país.",
+  "El estudio ya está lleno. Tu rival afina su discurso y tú tus datos: que gane el mejor argumento.",
+  "Pasillos llenos y médicos incansables. La salud pública es la promesa más repetida y la más vigilada.",
+  "Una llamada a medianoche, un maletín, una oportunidad. En política, nada llega gratis.",
+  "Laboratorios que fabrican las medicinas del país. Poderosos aliados… o poderosos adversarios.",
+  "Café, mapas y pactos a media voz. Aquí se negocian coaliciones y se lavan —un poco— las reputaciones.",
+  "El noticiero de las ocho decide quién es héroe y quién villano. Su dueño nunca duerme sin mirar las encuestas.",
+  "Torres, fibra óptica y tendencias. Un rumor viaja más rápido que un desmentido.",
+  "Segunda ronda de micrófonos abiertos. El público ya eligió bando; falta ver si el moderador también.",
+  "Cuando la luz se va, la paciencia también. Los apagones han derribado más gobiernos que los discursos.",
+  "Un mensajero deja un sobre sin remitente. Abrirlo puede cambiarlo todo.",
+  "Parques solares y eólicos prometen un futuro limpio… y una cinta de inauguración muy fotogénica.",
+  "Suenan las alarmas del Palacio. Quien lleva la Banda Presidencial debe dar la cara, caiga quien caiga.",
+  "Patrullas, cuarteles y la promesa de calles seguras. La mano firme gana votos… hasta que se pasa de firme.",
+  "Desfiles, uniformes y mucho respeto. Un aliado leal al que nadie se atreve a dejar de saludar.",
+  "La noche antes del cierre de campaña, los candidatos se juegan el todo por el todo ante las cámaras.",
+  "En el pasillo del Congreso alguien susurra tu nombre. ¿Aliado o trampa?",
+  "Aquí se decide el precio del dinero. Sus decisiones se sienten en cada bolsillo del país.",
+  "Puertos, aranceles y contenedores. Quien domina la aduana domina las ganancias de la nación.",
+];
 const BOARD = 28;
 const PRENSA_IDX = 15; // casilla 16
 

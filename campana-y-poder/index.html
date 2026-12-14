@@ -54,6 +54,16 @@
   @keyframes dots { 0%{content:""} 25%{content:"."} 50%{content:".."} 75%{content:"..."} }
   html { -webkit-text-size-adjust:100%; }
   button, .px-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  /* tablero en viaje */
+  .plaza { background-color:#10192e; background-image: radial-gradient(#1e2d4d 2px, transparent 2px), linear-gradient(#0d1527, #14213d); background-size: 18px 18px, 100% 100%; border:4px solid #020617; box-shadow: inset 0 0 0 4px #1e293b; }
+  .tile-pulse { animation: tilePulse .8s steps(2) infinite; }
+  @keyframes tilePulse { 50% { filter: brightness(1.5); } }
+  .pawn-walk { animation: pawnWalk .3s ease-in-out infinite alternate; }
+  @keyframes pawnWalk { from { transform: translateY(0); } to { transform: translateY(-9px); } }
+  .stand-pointer { width:0; height:0; border-left:11px solid transparent; border-right:11px solid transparent; border-top:16px solid #eab308; margin-bottom:3px; filter: drop-shadow(2px 2px 0 #020617); animation: pointerBob .5s steps(2) infinite alternate; }
+  @keyframes pointerBob { to { transform: translateY(-5px); } }
+  .landing-in { animation: landingIn .25s steps(4) both; }
+  @keyframes landingIn { from { opacity:0; margin-top:-20px; } to { opacity:1; margin-top:0; } }
   .sheet-in { animation: sheetIn .2s steps(4) both; }
   @keyframes sheetIn { from{transform:translateY(40%);opacity:0} to{transform:none;opacity:1} }
   .pulse-gold { animation: pulseGold .9s steps(2) infinite; }
@@ -62,7 +72,7 @@
   @media (max-height:500px) and (min-width:640px) { .board-wrap { max-width: calc(100dvh - 24px); } }
   /* Modo móvil (body.mob, vertical): textos mínimos legibles y botones tocables */
   .mob .px-btn { min-height:46px; font-size:12px; }
-  .mob button:not(.tile) { min-height:44px; }
+  .mob button:not(.tile):not(.keep) { min-height:44px; }
   .mob input { font-size:18px !important; min-height:44px; }
   .mob .font-px:is([class*="text-[6px]"],[class*="text-[7px]"],[class*="text-[8px]"],[class*="text-[9px]"]):not(.keep) { font-size:10px !important; }
   .mob .font-px:is([class*="text-[10px]"],[class*="text-[11px]"]):not(.keep) { font-size:11px !important; }
@@ -192,6 +202,36 @@ const TILES = [
   { n: 26, type: "action", name: "Casilla de Acci\xF3n", note: "Roba 1 carta Azul o 1 carta Roja." },
   { n: 27, type: "sector", name: "Banca Central", group: "azul", cost: 7, fee: 4, votes: 3 },
   { n: 28, type: "sector", name: "Comercio Exterior", group: "azul", cost: 8, fee: 4, votes: 3 }
+];
+const LORE = [
+  "Sede hist\xF3rica del poder. Cada campa\xF1a empieza, y cada Gobernante rinde cuentas, bajo sus balcones.",
+  "El acueducto que llev\xF3 agua potable a los barrios del sur. Quien lo controla, controla la gratitud de miles de hogares.",
+  "Un sobre sellado llega a tu despacho: puede ser un favor pol\xEDtico o un esc\xE1ndalo esperando estallar.",
+  "Las guaguas y el metro mueven a la ciudad cada ma\xF1ana. Un retraso se vuelve titular, y el titular, votos perdidos.",
+  "Luces, c\xE1maras y un atril. El pa\xEDs entero escucha: una buena frase vale m\xE1s que mil promesas.",
+  "Los edificios del programa \xABTecho Digno\xBB cambiaron el horizonte de la periferia. Cada llave entregada es un voto agradecido.",
+  "El antiguo basurero ahora es parque. Las familias del domingo recuerdan qui\xE9n cort\xF3 la cinta.",
+  "Los jueces no olvidan. Muchos gobernantes cruzaron estas puertas como poderosos y salieron como expedientes.",
+  "Pupitres, tiza y maestros con vocaci\xF3n. Una inversi\xF3n que rinde frutos en la pr\xF3xima generaci\xF3n de votantes.",
+  "Aulas donde se forjan los l\xEDderes de ma\xF1ana y los cr\xEDticos de hoy. Aqu\xED nacen casi todas las ideas del pa\xEDs.",
+  "El estudio ya est\xE1 lleno. Tu rival afina su discurso y t\xFA tus datos: que gane el mejor argumento.",
+  "Pasillos llenos y m\xE9dicos incansables. La salud p\xFAblica es la promesa m\xE1s repetida y la m\xE1s vigilada.",
+  "Una llamada a medianoche, un malet\xEDn, una oportunidad. En pol\xEDtica, nada llega gratis.",
+  "Laboratorios que fabrican las medicinas del pa\xEDs. Poderosos aliados\u2026 o poderosos adversarios.",
+  "Caf\xE9, mapas y pactos a media voz. Aqu\xED se negocian coaliciones y se lavan \u2014un poco\u2014 las reputaciones.",
+  "El noticiero de las ocho decide qui\xE9n es h\xE9roe y qui\xE9n villano. Su due\xF1o nunca duerme sin mirar las encuestas.",
+  "Torres, fibra \xF3ptica y tendencias. Un rumor viaja m\xE1s r\xE1pido que un desmentido.",
+  "Segunda ronda de micr\xF3fonos abiertos. El p\xFAblico ya eligi\xF3 bando; falta ver si el moderador tambi\xE9n.",
+  "Cuando la luz se va, la paciencia tambi\xE9n. Los apagones han derribado m\xE1s gobiernos que los discursos.",
+  "Un mensajero deja un sobre sin remitente. Abrirlo puede cambiarlo todo.",
+  "Parques solares y e\xF3licos prometen un futuro limpio\u2026 y una cinta de inauguraci\xF3n muy fotog\xE9nica.",
+  "Suenan las alarmas del Palacio. Quien lleva la Banda Presidencial debe dar la cara, caiga quien caiga.",
+  "Patrullas, cuarteles y la promesa de calles seguras. La mano firme gana votos\u2026 hasta que se pasa de firme.",
+  "Desfiles, uniformes y mucho respeto. Un aliado leal al que nadie se atreve a dejar de saludar.",
+  "La noche antes del cierre de campa\xF1a, los candidatos se juegan el todo por el todo ante las c\xE1maras.",
+  "En el pasillo del Congreso alguien susurra tu nombre. \xBFAliado o trampa?",
+  "Aqu\xED se decide el precio del dinero. Sus decisiones se sienten en cada bolsillo del pa\xEDs.",
+  "Puertos, aranceles y contenedores. Quien domina la aduana domina las ganancias de la naci\xF3n."
 ];
 const BOARD = 28;
 const PRENSA_IDX = 15;
@@ -783,6 +823,7 @@ function createGame(cfg) {
     log: [],
     dice: { a: 1, b: 1, rolling: false },
     banner: null,
+    landed: null,
     election: null,
     over: false,
     uid: 0,
@@ -927,10 +968,11 @@ async function movePlayer(p, steps) {
   for (let i = 0; i < steps; i++) {
     p.pos = (p.pos + 1) % BOARD;
     emit();
-    await sleep(170);
+    await sleep(300);
     if (p.pos === 0) passGo(p);
   }
 }
+let LAND_SEQ = 0;
 function passGo(p) {
   let pay = isGov(p) ? 4 : 3;
   if (isGov(p) && p.party === "alianza") pay += 1;
@@ -941,6 +983,9 @@ function passGo(p) {
 }
 async function landOn(p) {
   const t = TILES[p.pos];
+  G.landed = { i: p.pos, id: ++LAND_SEQ, who: p.id };
+  emit();
+  await sleep(p.isBot ? 1500 : 1100);
   switch (t.type) {
     case "go":
       log(`${nm(p)} cae en el Palacio de Gobierno.`);
@@ -1237,7 +1282,7 @@ async function applyCard(key, c) {
         while (p.pos !== idx) {
           p.pos = (p.pos + 1) % BOARD;
           emit();
-          await sleep(150);
+          await sleep(260);
           if (p.pos === 0) passGo(p);
         }
         await landOn(p);
@@ -1976,6 +2021,139 @@ function TileView(props) {
 function Board(props) {
   return /* @__PURE__ */ React.createElement("div", { className: "board-wrap relative mx-auto w-full max-w-[800px] aspect-square" }, /* @__PURE__ */ React.createElement("div", { className: "absolute inset-0 grid gap-0 px-box !p-0 bg-slate-950", style: { gridTemplateColumns: "repeat(8,minmax(0,1fr))", gridTemplateRows: "repeat(8,minmax(0,1fr))" } }, TILES.map((_, i) => /* @__PURE__ */ React.createElement(TileView, { key: i, i, onClick: props.onTile })), /* @__PURE__ */ React.createElement("div", { className: "min-w-0 min-h-0 p-1", style: { gridColumn: "2 / 8", gridRow: "2 / 8" } }, props.children)));
 }
+const PW = 720;
+const CELLPX = PW / 8;
+const SEG_ANGLE = [90, 0, -90, 180];
+const TILT = 50;
+function tileXY(i) {
+  const { col, row } = tileCell(i);
+  return { col, row, x: (col + 0.5) * CELLPX, y: (row + 0.5) * CELLPX };
+}
+function outward(i) {
+  const { col, row } = tileCell(i);
+  return { dx: col === 0 ? -1 : col === 7 ? 1 : 0, dy: row === 0 ? -1 : row === 7 ? 1 : 0 };
+}
+const bandOf = (t) => {
+  const g = t.group ? GROUPS[t.group] : null;
+  return g ? g.color : t.type === "tribunal" ? "#64748b" : t.type === "crisis" ? "#7c3aed" : t.type === "cumbre" ? "#0ea5e9" : t.type === "go" || t.type === "debate" ? "#eab308" : "#475569";
+};
+function Billboard(props) {
+  return /* @__PURE__ */ React.createElement(
+    "div",
+    {
+      className: "absolute",
+      style: {
+        left: props.x,
+        top: props.y,
+        width: 0,
+        height: 0,
+        pointerEvents: "none",
+        zIndex: props.z,
+        transformStyle: "preserve-3d",
+        transformOrigin: "0 0",
+        transform: `rotateZ(${-props.ang}deg) rotateX(${-TILT}deg)`,
+        transition: (props.slide ? "left .3s linear, top .3s linear, " : "") + "transform .5s ease-in-out"
+      }
+    },
+    /* @__PURE__ */ React.createElement("div", { className: "absolute", style: { left: 0, bottom: 0, transform: "translateX(-50%)" } }, props.children)
+  );
+}
+function GroundTile(props) {
+  const t = TILES[props.i];
+  const { col, row } = tileCell(props.i);
+  const owner = G.owners[props.i];
+  const band = bandOf(t);
+  const current = G.current >= 0 && G.players[G.current]?.pos === props.i;
+  return /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      onClick: () => props.onClick(props.i),
+      "aria-label": `Casilla ${t.n}: ${t.name}`,
+      className: "tile absolute " + (current ? "tile-pulse" : ""),
+      style: {
+        left: col * CELLPX,
+        top: row * CELLPX,
+        width: CELLPX,
+        height: CELLPX,
+        background: `linear-gradient(135deg, ${band}88, #1e293b 75%)`,
+        border: "2px solid #020617",
+        boxShadow: owner !== null ? `inset 0 0 0 7px ${partyAccentOf(G.players[owner])}` : "inset 0 0 0 2px #475569",
+        outline: current ? "5px solid #eab308" : "none",
+        outlineOffset: -5
+      }
+    }
+  );
+}
+function TileProp(props) {
+  const t = TILES[props.i];
+  const { x, y } = tileXY(props.i);
+  const o = outward(props.i);
+  const owner = G.owners[props.i];
+  const band = bandOf(t);
+  return /* @__PURE__ */ React.createElement(Billboard, { x: x + o.dx * 96, y: y + o.dy * 96, ang: props.ang }, /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      onClick: () => props.onClick(props.i),
+      tabIndex: -1,
+      className: "keep relative flex items-stretch bg-slate-900/95 text-left",
+      style: { width: 142, pointerEvents: "auto", minHeight: 0, borderTop: `6px solid ${band}`, borderBottom: owner !== null ? `6px solid ${partyAccentOf(G.players[owner])}` : "2px solid #020617", borderLeft: "2px solid #020617", borderRight: "2px solid #020617", boxShadow: "3px 3px 0 rgba(2,6,23,.7)" }
+    },
+    /* @__PURE__ */ React.createElement("span", { className: "keep grid place-items-center shrink-0", style: { width: 46, background: "#0f172a" } }, /* @__PURE__ */ React.createElement(Sprite, { name: tileIcon(t), size: 36 })),
+    /* @__PURE__ */ React.createElement("span", { className: "keep block px-1.5 py-0.5 min-w-0" }, /* @__PURE__ */ React.createElement("span", { className: "keep block text-slate-100", style: { fontSize: 19, lineHeight: 0.95 } }, t.name), t.type === "sector" && /* @__PURE__ */ React.createElement("span", { className: "keep block text-amber-300", style: { fontSize: 18, lineHeight: 1 } }, "$", t.cost, "M \xB7 +", t.votes, "\u2605")),
+    owner !== null && /* @__PURE__ */ React.createElement("span", { className: "keep absolute -top-[24px] -right-1" }, /* @__PURE__ */ React.createElement(Emblem, { party: G.players[owner].party, size: 14, box: true }))
+  ));
+}
+function Standee(props) {
+  const p = props.p;
+  const { x, y } = tileXY(p.pos);
+  const o = outward(p.pos);
+  const tang = o.dx !== 0 && o.dy === 0 ? { tx: 0, ty: 1 } : { tx: 1, ty: 0 };
+  const off = (props.k - (props.n - 1) / 2) * 26;
+  const px0 = x - o.dx * 12 + tang.tx * off;
+  const py0 = y - o.dy * 12 + tang.ty * off;
+  const active = G.current === p.id;
+  const col = partyColorOf(p) === "#1e293b" ? "#94a3b8" : partyColorOf(p);
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "absolute", style: { left: px0 - 24, top: py0 - 9, width: 48, height: 18, background: "radial-gradient(ellipse at center, rgba(0,0,0,.55) 0 55%, transparent 60%)", transition: "left .3s linear, top .3s linear", pointerEvents: "none" } }), /* @__PURE__ */ React.createElement(Billboard, { x: px0, y: py0, ang: props.ang, slide: true, z: active ? 5 : 2 }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-col items-center " + (active ? "pawn-walk" : "") }, active && /* @__PURE__ */ React.createElement("div", { className: "stand-pointer" }), /* @__PURE__ */ React.createElement("div", { className: "grid place-items-center", style: { width: 46, height: 52, background: col, border: "4px solid #f8fafc", boxShadow: "3px 3px 0 #020617" } }, /* @__PURE__ */ React.createElement(Sprite, { name: "e_" + p.party, size: 30 })), /* @__PURE__ */ React.createElement("div", { style: { width: 54, height: 9, background: "#020617", marginTop: -2 } }))));
+}
+function TravelBoard(props) {
+  const ref = useRef(null);
+  const [size, setSize] = useState({ w: 360, h: 440 });
+  const angRef = useRef(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    setSize({ w: el.clientWidth, h: el.clientHeight });
+    return () => ro.disconnect();
+  }, []);
+  const cur = G.current >= 0 ? G.players[G.current] : null;
+  const follow = !!cur;
+  let ang = 0;
+  let tilt = 46;
+  let scale = size.w / (PW * 1.12);
+  let fx2 = PW / 2, fy = PW / 2, oy = 0.5;
+  if (follow) {
+    const target = SEG_ANGLE[Math.floor(cur.pos / 7) % 4];
+    const d = ((target - angRef.current) % 360 + 540) % 360 - 180;
+    angRef.current += d;
+    ang = angRef.current;
+    tilt = TILT;
+    scale = Math.max(0.5, Math.min(1.25, size.w / 470));
+    const c = tileXY(cur.pos);
+    fx2 = c.x;
+    fy = c.y;
+    oy = 0.74;
+  } else {
+    ang = angRef.current;
+  }
+  const byTile = /* @__PURE__ */ new Map();
+  G.players.forEach((p) => byTile.set(p.pos, [...byTile.get(p.pos) ?? [], p]));
+  return /* @__PURE__ */ React.createElement("div", { ref, className: "travel-vp relative w-full overflow-hidden border-[3px] border-slate-950", style: { height: props.height, perspective: 720, perspectiveOrigin: "50% 38%", background: "linear-gradient(#0a1020 0%, #17243f 45%, #0f172a 100%)", boxShadow: "4px 4px 0 #020617" } }, /* @__PURE__ */ React.createElement("div", { className: "absolute", style: { left: "50%", top: `${oy * 100}%`, width: 0, height: 0, transformStyle: "preserve-3d", transform: `rotateX(${tilt}deg) rotateZ(${ang}deg) scale(${scale})`, transition: "transform .5s ease-in-out" } }, /* @__PURE__ */ React.createElement("div", { className: "absolute", style: { left: 0, top: 0, width: PW, height: PW, transformStyle: "preserve-3d", transform: `translate(${-fx2}px, ${-fy}px)`, transition: "transform .3s linear" } }, /* @__PURE__ */ React.createElement("div", { className: "absolute", style: { left: -16, top: -16, width: PW + 32, height: PW + 32, background: "#0b1220", boxShadow: "0 0 0 6px #020617, 0 0 0 10px #334155" } }), /* @__PURE__ */ React.createElement("div", { className: "absolute plaza", style: { left: CELLPX, top: CELLPX, width: PW - 2 * CELLPX, height: PW - 2 * CELLPX } }, /* @__PURE__ */ React.createElement("div", { className: "absolute inset-0 grid place-items-center" }, /* @__PURE__ */ React.createElement("div", { className: "text-center opacity-80" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 110 }), /* @__PURE__ */ React.createElement("div", { className: px + " text-[26px] text-amber-400 mt-3 leading-snug" }, "CAMPA\xD1A"), /* @__PURE__ */ React.createElement("div", { className: px + " text-[26px] text-amber-400 leading-snug" }, "Y PODER")))), TILES.map((_, i) => /* @__PURE__ */ React.createElement(GroundTile, { key: i, i, onClick: props.onTile })), TILES.map((_, i) => /* @__PURE__ */ React.createElement(TileProp, { key: "p" + i, i, ang, onClick: props.onTile })), G.players.map((p) => {
+    const here = byTile.get(p.pos);
+    return /* @__PURE__ */ React.createElement(Standee, { key: p.id, p, k: here.indexOf(p), n: here.length, ang });
+  }))), props.hud);
+}
 function LogView() {
   const ref = useRef(null);
   useEffect(() => {
@@ -2050,6 +2228,31 @@ function HandPanel(props) {
     const issue = cardIssue(v, def);
     return /* @__PURE__ */ React.createElement(CardView, { key: c.uid, def, cost: cardCost(v, def), issue, clickable: canPlay, onClick: () => answer({ t: "card", uid: c.uid }) });
   })));
+}
+function LandingCard() {
+  const L = G.landed;
+  const [hidden, setHidden] = useState(0);
+  const id = L ? L.id : 0;
+  useEffect(() => {
+    if (!id) return;
+    const t2 = setTimeout(() => setHidden(id), 7e3);
+    return () => clearTimeout(t2);
+  }, [id]);
+  if (!L || hidden === L.id || G.election || G.over) return null;
+  const t = TILES[L.i];
+  const g = t.group ? GROUPS[t.group] : null;
+  const who = G.players[L.who];
+  const owner = G.owners[L.i];
+  const band = bandOf(t);
+  const kind = g ? `${g.sector} (${g.name})` : t.type === "go" ? "Salida" : t.type === "action" ? "Casilla de Acci\xF3n" : t.type === "debate" ? "Debate" : t.type === "tribunal" ? "Justicia" : t.type === "cumbre" ? "Negociaci\xF3n" : "Emergencia";
+  return /* @__PURE__ */ React.createElement("div", { key: L.id, className: "landing-in absolute left-1/2 top-2 z-30 w-[min(380px,94%)]", style: { transform: "translateX(-50%)" }, onClick: () => setHidden(L.id) }, /* @__PURE__ */ React.createElement("div", { className: "px-box bg-slate-900", style: { borderTop: `10px solid ${band}` } }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 px-2 pt-1.5" }, /* @__PURE__ */ React.createElement(Sprite, { name: tileIcon(t), size: 34 }), /* @__PURE__ */ React.createElement("div", { className: "min-w-0 flex-1" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[11px] text-amber-300 leading-snug" }, t.name), /* @__PURE__ */ React.createElement("div", { className: "keep text-slate-400 mt-0.5", style: { fontSize: 16, lineHeight: 1 } }, "Casilla ", t.n, " \xB7 ", kind)), /* @__PURE__ */ React.createElement("div", { className: "keep shrink-0 self-start", style: { fontSize: 16, lineHeight: 1 } }, who && /* @__PURE__ */ React.createElement("span", { style: { color: partyAccentOf(who) } }, PARTIES[who.party].short))), /* @__PURE__ */ React.createElement("p", { className: "keep px-2 pt-1 pb-1.5 text-slate-200", style: { fontSize: 18, lineHeight: 1.05 } }, LORE[L.i]), t.type === "sector" && /* @__PURE__ */ React.createElement("div", { className: "keep flex flex-wrap items-center gap-x-3 gap-y-0.5 px-2 pb-1.5", style: { fontSize: 17, lineHeight: 1 } }, /* @__PURE__ */ React.createElement("span", { className: "text-amber-300" }, "Costo $", t.cost, "M"), /* @__PURE__ */ React.createElement("span", { className: "text-rose-300" }, "Tarifa $", t.fee, "M"), /* @__PURE__ */ React.createElement("span", { className: "text-emerald-300" }, "+", t.votes, " Votos"), /* @__PURE__ */ React.createElement("span", { className: "text-slate-400" }, owner === null ? "Libre" : `Due\xF1o: ${PARTIES[G.players[owner].party].short}`))));
+}
+function TravelHud(props) {
+  const pr = PROMPT;
+  const myRoll = !!pr && pr.kind === "roll" && !pr.auto;
+  const myStrat = !!pr && pr.kind === "strategy" && !pr.auto;
+  const cur = G.current >= 0 ? G.players[G.current] : null;
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "absolute left-2 bottom-2 z-20 flex items-center gap-1.5 pointer-events-none" }, /* @__PURE__ */ React.createElement(Die, { v: G.dice.a, rolling: G.dice.rolling }), !G.dice.single && /* @__PURE__ */ React.createElement(Die, { v: G.dice.b, rolling: G.dice.rolling }), !G.dice.rolling && !G.dice.single && /* @__PURE__ */ React.createElement("span", { className: px + " text-[14px] text-amber-300 ml-1 title-glow" }, G.dice.a + G.dice.b)), cur && /* @__PURE__ */ React.createElement("div", { className: "absolute right-2 top-2 z-10 flex items-center gap-1.5 bg-slate-900/85 border-2 border-slate-950 px-1.5 py-1 pointer-events-none" }, /* @__PURE__ */ React.createElement(Emblem, { party: cur.party, size: 14, box: true }), /* @__PURE__ */ React.createElement("span", { className: "text-[18px] leading-none", style: { color: partyAccentOf(cur) } }, nm(cur))), props.withAction && /* @__PURE__ */ React.createElement("div", { className: "absolute right-2 bottom-2 z-20 flex flex-col items-end gap-1" }, myRoll && /* @__PURE__ */ React.createElement("button", { className: "px-btn pulse-gold", onClick: () => answer("roll") }, "Lanzar dados"), myStrat && /* @__PURE__ */ React.createElement("button", { className: "px-btn", onClick: () => answer({ t: "end" }) }, "Terminar turno (", pr.data?.played ?? 0, "/2)"), !myRoll && !myStrat && cur && /* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/85 border-2 border-slate-950 px-2 py-1 text-[19px] text-slate-300" }, "Turno de ", /* @__PURE__ */ React.createElement("b", { style: { color: partyAccentOf(cur) } }, nm(cur)), cur.isBot ? " (IA)\u2026" : "\u2026")), G.banner && /* @__PURE__ */ React.createElement("div", { className: "absolute inset-0 z-20 grid place-items-center bg-slate-950/50 pointer-events-none" }, /* @__PURE__ */ React.createElement("div", { className: "banner-in px-box px-3 py-2 text-center max-w-[92%]", style: { borderColor: "#020617", background: G.banner.tone === "bad" ? "#7f1d1d" : G.banner.tone === "gold" ? "#713f12" : "#1e3a8a" } }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[11px] text-amber-300 mb-1" }, G.banner.title), /* @__PURE__ */ React.createElement("div", { className: "text-[21px] leading-tight text-white" }, G.banner.body))));
 }
 function Sheet(props) {
   return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 flex items-end bg-slate-950/70", style: { zIndex: props.z ?? 40 }, onClick: props.onClose }, /* @__PURE__ */ React.createElement("div", { className: "sheet-in px-box w-full max-h-[86dvh] flex flex-col bg-slate-800", style: { borderBottomWidth: 0, paddingBottom: "env(safe-area-inset-bottom)" }, onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-2 px-3 py-2 border-b-[3px] border-slate-950" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[11px] text-amber-300 leading-snug" }, props.title), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[10px] !py-2 shrink-0", onClick: props.onClose }, "Cerrar")), /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-h-0 overflow-y-auto overscroll-contain p-3" }, props.children), props.footer && /* @__PURE__ */ React.createElement("div", { className: "p-3 border-t-[3px] border-slate-950 bg-slate-900" }, props.footer)));
@@ -2205,7 +2408,7 @@ function TileModal(props) {
   const g = t.group ? GROUPS[t.group] : null;
   const owner = G.owners[props.i];
   const mono = owner !== null && g ? ownsGroup(owner, t.group) : false;
-  return /* @__PURE__ */ React.createElement(Overlay, { z: 40 }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3 mb-2" }, /* @__PURE__ */ React.createElement(Sprite, { name: tileIcon(t), size: 40 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: px + " text-[11px] text-amber-300 leading-relaxed" }, t.name), /* @__PURE__ */ React.createElement("div", { className: "text-[16px] text-slate-400" }, "Casilla ", t.n, g ? ` \xB7 ${g.name} (${g.sector})` : ""))), t.type === "sector" && /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-2 mb-2" }, /* @__PURE__ */ React.createElement(Stat, { icon: "coin", value: `$${t.cost}M`, title: "Costo de compra" }), /* @__PURE__ */ React.createElement(Stat, { icon: "coin", value: `$${t.fee}M`, title: "Tarifa", tone: "text-rose-300" }), /* @__PURE__ */ React.createElement(Stat, { icon: "vote", value: `+${t.votes}`, title: "Votos al comprar", tone: "text-emerald-300" })), t.type === "sector" && /* @__PURE__ */ React.createElement("div", { className: "text-[18px] leading-tight text-slate-200 mb-2" }, "Costo $", t.cost, "M \xB7 Tarifa $", t.fee, "M (x2 con Monopolio: $", (t.fee ?? 0) * 2, "M) \xB7 +", t.votes, " Votos al comprar.", /* @__PURE__ */ React.createElement("br", null), "Pareja del mismo color: ", /* @__PURE__ */ React.createElement("b", null, groupIdx(t.group).map((i) => TILES[i].name).join(" + ")), ". Con ambos: tarifa x2 y +1 Voto al iniciar cada a\xF1o.", /* @__PURE__ */ React.createElement("br", null), owner === null ? /* @__PURE__ */ React.createElement("span", { className: "text-emerald-300" }, "Sector libre.") : /* @__PURE__ */ React.createElement("span", null, "Due\xF1o: ", /* @__PURE__ */ React.createElement("b", { style: { color: partyAccentOf(G.players[owner]) } }, PARTIES[G.players[owner].party].name), mono ? " (Monopolio)" : "")), t.note && /* @__PURE__ */ React.createElement("div", { className: "text-[18px] leading-tight text-slate-300 mb-2" }, t.note), /* @__PURE__ */ React.createElement("button", { className: "px-btn", onClick: props.onClose }, "Cerrar"));
+  return /* @__PURE__ */ React.createElement(Overlay, { z: 40 }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3 mb-2" }, /* @__PURE__ */ React.createElement(Sprite, { name: tileIcon(t), size: 40 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: px + " text-[11px] text-amber-300 leading-relaxed" }, t.name), /* @__PURE__ */ React.createElement("div", { className: "text-[16px] text-slate-400" }, "Casilla ", t.n, g ? ` \xB7 ${g.name} (${g.sector})` : ""))), t.type === "sector" && /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-2 mb-2" }, /* @__PURE__ */ React.createElement(Stat, { icon: "coin", value: `$${t.cost}M`, title: "Costo de compra" }), /* @__PURE__ */ React.createElement(Stat, { icon: "coin", value: `$${t.fee}M`, title: "Tarifa", tone: "text-rose-300" }), /* @__PURE__ */ React.createElement(Stat, { icon: "vote", value: `+${t.votes}`, title: "Votos al comprar", tone: "text-emerald-300" })), t.type === "sector" && /* @__PURE__ */ React.createElement("div", { className: "text-[18px] leading-tight text-slate-200 mb-2" }, "Costo $", t.cost, "M \xB7 Tarifa $", t.fee, "M (x2 con Monopolio: $", (t.fee ?? 0) * 2, "M) \xB7 +", t.votes, " Votos al comprar.", /* @__PURE__ */ React.createElement("br", null), "Pareja del mismo color: ", /* @__PURE__ */ React.createElement("b", null, groupIdx(t.group).map((i) => TILES[i].name).join(" + ")), ". Con ambos: tarifa x2 y +1 Voto al iniciar cada a\xF1o.", /* @__PURE__ */ React.createElement("br", null), owner === null ? /* @__PURE__ */ React.createElement("span", { className: "text-emerald-300" }, "Sector libre.") : /* @__PURE__ */ React.createElement("span", null, "Due\xF1o: ", /* @__PURE__ */ React.createElement("b", { style: { color: partyAccentOf(G.players[owner]) } }, PARTIES[G.players[owner].party].name), mono ? " (Monopolio)" : "")), /* @__PURE__ */ React.createElement("p", { className: "text-[19px] leading-tight text-slate-400 italic mb-2" }, LORE[props.i]), t.note && /* @__PURE__ */ React.createElement("div", { className: "text-[18px] leading-tight text-slate-300 mb-2" }, t.note), /* @__PURE__ */ React.createElement("button", { className: "px-btn", onClick: props.onClose }, "Cerrar"));
 }
 function Manual(props) {
   const H = (p) => /* @__PURE__ */ React.createElement("h3", { className: px + " text-[10px] text-amber-300 mt-4 mb-1 leading-relaxed" }, p.children);
@@ -2279,6 +2482,10 @@ function GameScreen() {
     BOT_MS = f ? 250 : 650;
   };
   const [sheet, setSheet] = useState(null);
+  const [cam, setCam] = useState("travel");
+  const stage = /* @__PURE__ */ React.createElement("div", { className: "relative" }, cam === "travel" ? /* @__PURE__ */ React.createElement(TravelBoard, { onTile: setTile, height: MOBILE ? "min(64dvh, 124vw)" : "min(76dvh, 64vw)", hud: /* @__PURE__ */ React.createElement(TravelHud, { withAction: !MOBILE }) }) : /* @__PURE__ */ React.createElement(Board, { onTile: setTile }, MOBILE ? /* @__PURE__ */ React.createElement(MobileCenter, null) : /* @__PURE__ */ React.createElement(CenterPanel, null)), /* @__PURE__ */ React.createElement(LandingCard, null));
+  const camBtn = /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[10px] !py-2 !px-3 !bg-slate-600 !text-white shrink-0", onClick: () => setCam(cam === "travel" ? "map" : "travel") }, "Vista: ", cam === "travel" ? "Viaje" : "Mapa");
+  const logSheet = sheet === "log" && /* @__PURE__ */ React.createElement(Sheet, { title: "REGISTRO", onClose: () => setSheet(null) }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-1" }, G.log.slice(-80).map((l) => /* @__PURE__ */ React.createElement("div", { key: l.id, className: "text-[19px] leading-[1.1] " + (LOG_TONE[l.tone] ?? "text-slate-300") + (l.tone === "turn" ? " border-t border-slate-700 pt-1 mt-1" : "") }, l.text))));
   const stratMine = !!pr && pr.kind === "strategy" && !pr.auto;
   const played = stratMine ? pr.data?.played ?? 0 : -1;
   useEffect(() => {
@@ -2288,15 +2495,15 @@ function GameScreen() {
   }, [stratMine, played]);
   const modals = /* @__PURE__ */ React.createElement(React.Fragment, null, tile !== null && /* @__PURE__ */ React.createElement(TileModal, { i: tile, onClose: () => setTile(null) }), G.election && /* @__PURE__ */ React.createElement(ElectionOverlay, null), pr && pr.show && !pr.data?.inElection && (pr.kind === "choice" || pr.kind === "notice" || pr.kind === "hotseat") && /* @__PURE__ */ React.createElement(ChoiceModal, { key: pr.id, pr }), pr && pr.show && pr.kind === "debateVote" && /* @__PURE__ */ React.createElement(DebateModal, { key: pr.id, pr }), pr && pr.show && pr.kind === "trade" && /* @__PURE__ */ React.createElement(TradeModal, { key: pr.id, pr }), manual && /* @__PURE__ */ React.createElement(Manual, { onClose: () => setManual(false) }), G.over && /* @__PURE__ */ React.createElement(EndScreen, { onMenu: resetGame }));
   if (MOBILE)
-    return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen px-1.5 pt-1.5 pb-[96px]" }, /* @__PURE__ */ React.createElement("header", { className: "px-box !shadow-none px-2 py-1.5 flex items-center justify-between gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 min-w-0" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 20 }), /* @__PURE__ */ React.createElement("span", { className: px + " text-[11px] text-amber-300 whitespace-nowrap" }, "A\xD1O ", G.round, "/", G.total), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1 text-[18px] text-slate-300 min-w-0 truncate" }, gov ? /* @__PURE__ */ React.createElement("b", { style: { color: partyAccentOf(gov) } }, nm(gov)) : "Vacante")), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[10px] !py-2 !px-3 !bg-slate-600 !text-white shrink-0", onClick: () => setSheet("menu") }, "Men\xFA")), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-1.5 mt-1.5" }, G.players.map((p) => /* @__PURE__ */ React.createElement(PlayerChip, { key: p.id, p, onClick: () => setSheet(p.id) }))), /* @__PURE__ */ React.createElement("div", { className: "mt-1.5" }, /* @__PURE__ */ React.createElement(Board, { onTile: setTile }, /* @__PURE__ */ React.createElement(MobileCenter, null))), /* @__PURE__ */ React.createElement(LogPanel, { onOpen: () => setSheet("log") }), /* @__PURE__ */ React.createElement(ActionBar, { viewer, hidden, onHand: () => setSheet("hand") }), sheet === "hand" && viewer && !hidden && /* @__PURE__ */ React.createElement(HandSheet, { viewer, onClose: () => setSheet(null) }), sheet === "log" && /* @__PURE__ */ React.createElement(Sheet, { title: "REGISTRO", onClose: () => setSheet(null) }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-1" }, G.log.slice(-80).map((l) => /* @__PURE__ */ React.createElement("div", { key: l.id, className: "text-[19px] leading-[1.1] " + (LOG_TONE[l.tone] ?? "text-slate-300") + (l.tone === "turn" ? " border-t border-slate-700 pt-1 mt-1" : "") }, l.text)))), sheet === "menu" && /* @__PURE__ */ React.createElement(Sheet, { title: "MEN\xDA", onClose: () => setSheet(null) }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-3" }, /* @__PURE__ */ React.createElement("button", { className: "px-btn !bg-slate-600 !text-white", onClick: toggleFast }, "Ritmo: ", fast ? "R\xE1pido" : "Normal"), /* @__PURE__ */ React.createElement("button", { className: "px-btn", onClick: () => {
+    return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen px-1.5 pt-1.5 pb-[96px]" }, /* @__PURE__ */ React.createElement("header", { className: "px-box !shadow-none px-2 py-1.5 flex items-center justify-between gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 min-w-0" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 20 }), /* @__PURE__ */ React.createElement("span", { className: px + " text-[11px] text-amber-300 whitespace-nowrap" }, "A\xD1O ", G.round, "/", G.total)), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5" }, camBtn, /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[10px] !py-2 !px-3 !bg-slate-600 !text-white shrink-0", onClick: () => setSheet("menu") }, "Men\xFA"))), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-1.5 mt-1.5" }, G.players.map((p) => /* @__PURE__ */ React.createElement(PlayerChip, { key: p.id, p, onClick: () => setSheet(p.id) }))), /* @__PURE__ */ React.createElement("div", { className: "mt-1.5" }, stage), /* @__PURE__ */ React.createElement(LogPanel, { onOpen: () => setSheet("log") }), /* @__PURE__ */ React.createElement(ActionBar, { viewer, hidden, onHand: () => setSheet("hand") }), sheet === "hand" && viewer && !hidden && /* @__PURE__ */ React.createElement(HandSheet, { viewer, onClose: () => setSheet(null) }), logSheet, sheet === "menu" && /* @__PURE__ */ React.createElement(Sheet, { title: "MEN\xDA", onClose: () => setSheet(null) }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-3" }, /* @__PURE__ */ React.createElement("button", { className: "px-btn !bg-slate-600 !text-white", onClick: toggleFast }, "Ritmo: ", fast ? "R\xE1pido" : "Normal"), /* @__PURE__ */ React.createElement("button", { className: "px-btn", onClick: () => {
       setSheet(null);
       setManual(true);
     } }, "Manual y reglas"), /* @__PURE__ */ React.createElement("button", { className: "px-btn !bg-rose-700 !text-white", onClick: () => {
       if (window.confirm("\xBFAbandonar la partida actual?")) resetGame();
     } }, "Salir de la partida"))), typeof sheet === "number" && G.players[sheet] && /* @__PURE__ */ React.createElement(Sheet, { title: "PARTIDO", onClose: () => setSheet(null) }, /* @__PURE__ */ React.createElement(PlayerCard, { p: G.players[sheet] })), modals);
-  return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen p-2 sm:p-4" }, /* @__PURE__ */ React.createElement("header", { className: "max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-2 px-box px-3 py-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 26 }), /* @__PURE__ */ React.createElement("h1", { className: px + " text-[12px] sm:text-[15px] text-amber-400 title-glow" }, "CAMPA\xD1A Y PODER")), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3 text-[19px]" }, /* @__PURE__ */ React.createElement("span", { className: px + " text-[10px] text-amber-300" }, "A\xD1O ", G.round, "/", G.total), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1 text-slate-300" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 16 }), gov ? /* @__PURE__ */ React.createElement("b", { style: { color: partyAccentOf(gov) } }, nm(gov)) : "Vacante")), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[9px] !py-2 !bg-slate-600 !text-white", onClick: toggleFast }, "Ritmo: ", fast ? "R\xE1pido" : "Normal"), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[9px] !py-2", onClick: () => setManual(true) }, "Manual y reglas"), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[9px] !py-2 !bg-rose-700 !text-white", onClick: () => {
+  return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen p-2 sm:p-4" }, /* @__PURE__ */ React.createElement("header", { className: "max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-2 px-box px-3 py-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 26 }), /* @__PURE__ */ React.createElement("h1", { className: px + " text-[12px] sm:text-[15px] text-amber-400 title-glow" }, "CAMPA\xD1A Y PODER")), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3 text-[19px]" }, /* @__PURE__ */ React.createElement("span", { className: px + " text-[10px] text-amber-300" }, "A\xD1O ", G.round, "/", G.total), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1 text-slate-300" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 16 }), gov ? /* @__PURE__ */ React.createElement("b", { style: { color: partyAccentOf(gov) } }, nm(gov)) : "Vacante")), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, camBtn, /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[9px] !py-2 !bg-slate-600 !text-white", onClick: toggleFast }, "Ritmo: ", fast ? "R\xE1pido" : "Normal"), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[9px] !py-2", onClick: () => setManual(true) }, "Manual y reglas"), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[9px] !py-2 !bg-rose-700 !text-white", onClick: () => {
     if (window.confirm("\xBFAbandonar la partida actual?")) resetGame();
-  } }, "Salir"))), /* @__PURE__ */ React.createElement("div", { className: "max-w-[1280px] mx-auto mt-3 flex flex-col xl:flex-row gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-0" }, /* @__PURE__ */ React.createElement(Board, { onTile: setTile }, /* @__PURE__ */ React.createElement(CenterPanel, null)), /* @__PURE__ */ React.createElement(HandPanel, { viewer, hidden })), /* @__PURE__ */ React.createElement("aside", { className: "xl:w-[330px] flex flex-col gap-3" }, G.players.map((p) => /* @__PURE__ */ React.createElement(PlayerCard, { key: p.id, p })))), modals);
+  } }, "Salir"))), /* @__PURE__ */ React.createElement("div", { className: "max-w-[1280px] mx-auto mt-3 flex flex-col xl:flex-row gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-0" }, stage, cam === "travel" && /* @__PURE__ */ React.createElement(LogPanel, { onOpen: () => setSheet("log") }), /* @__PURE__ */ React.createElement(HandPanel, { viewer, hidden })), /* @__PURE__ */ React.createElement("aside", { className: "xl:w-[330px] flex flex-col gap-3" }, G.players.map((p) => /* @__PURE__ */ React.createElement(PlayerCard, { key: p.id, p })))), logSheet, modals);
 }
 function App() {
   useVersion();

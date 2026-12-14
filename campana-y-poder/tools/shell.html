@@ -54,6 +54,16 @@
   @keyframes dots { 0%{content:""} 25%{content:"."} 50%{content:".."} 75%{content:"..."} }
   html { -webkit-text-size-adjust:100%; }
   button, .px-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  /* tablero en viaje */
+  .plaza { background-color:#10192e; background-image: radial-gradient(#1e2d4d 2px, transparent 2px), linear-gradient(#0d1527, #14213d); background-size: 18px 18px, 100% 100%; border:4px solid #020617; box-shadow: inset 0 0 0 4px #1e293b; }
+  .tile-pulse { animation: tilePulse .8s steps(2) infinite; }
+  @keyframes tilePulse { 50% { filter: brightness(1.5); } }
+  .pawn-walk { animation: pawnWalk .3s ease-in-out infinite alternate; }
+  @keyframes pawnWalk { from { transform: translateY(0); } to { transform: translateY(-9px); } }
+  .stand-pointer { width:0; height:0; border-left:11px solid transparent; border-right:11px solid transparent; border-top:16px solid #eab308; margin-bottom:3px; filter: drop-shadow(2px 2px 0 #020617); animation: pointerBob .5s steps(2) infinite alternate; }
+  @keyframes pointerBob { to { transform: translateY(-5px); } }
+  .landing-in { animation: landingIn .25s steps(4) both; }
+  @keyframes landingIn { from { opacity:0; margin-top:-20px; } to { opacity:1; margin-top:0; } }
   .sheet-in { animation: sheetIn .2s steps(4) both; }
   @keyframes sheetIn { from{transform:translateY(40%);opacity:0} to{transform:none;opacity:1} }
   .pulse-gold { animation: pulseGold .9s steps(2) infinite; }
@@ -62,7 +72,7 @@
   @media (max-height:500px) and (min-width:640px) { .board-wrap { max-width: calc(100dvh - 24px); } }
   /* Modo móvil (body.mob, vertical): textos mínimos legibles y botones tocables */
   .mob .px-btn { min-height:46px; font-size:12px; }
-  .mob button:not(.tile) { min-height:44px; }
+  .mob button:not(.tile):not(.keep) { min-height:44px; }
   .mob input { font-size:18px !important; min-height:44px; }
   .mob .font-px:is([class*="text-[6px]"],[class*="text-[7px]"],[class*="text-[8px]"],[class*="text-[9px]"]):not(.keep) { font-size:10px !important; }
   .mob .font-px:is([class*="text-[10px]"],[class*="text-[11px]"]):not(.keep) { font-size:11px !important; }

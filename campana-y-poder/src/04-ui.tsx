@@ -113,6 +113,180 @@ function Board(props: { onTile: (i: number) => void; children: any }) {
   );
 }
 
+// ---------------------------------------------------------------- tablero en viaje (3D) --
+// Cámara que sigue a la ficha activa: el tablero se inclina (perspectiva), gira para que la
+// ficha siempre avance "hacia arriba" y los sectores/fichas se levantan como figuras en pie.
+const PW = 720; // lado del plano del tablero en px (independiente de la pantalla)
+const CELLPX = PW / 8;
+const SEG_ANGLE = [90, 0, -90, 180]; // dirección de avance por lado del tablero → giro de cámara
+const TILT = 50;
+
+function tileXY(i: number) {
+  const { col, row } = tileCell(i);
+  return { col, row, x: (col + 0.5) * CELLPX, y: (row + 0.5) * CELLPX };
+}
+function outward(i: number) {
+  const { col, row } = tileCell(i);
+  return { dx: col === 0 ? -1 : col === 7 ? 1 : 0, dy: row === 0 ? -1 : row === 7 ? 1 : 0 };
+}
+const bandOf = (t: Tile) => {
+  const g = t.group ? GROUPS[t.group] : null;
+  return g ? g.color : t.type === "tribunal" ? "#64748b" : t.type === "crisis" ? "#7c3aed" : t.type === "cumbre" ? "#0ea5e9" : t.type === "go" || t.type === "debate" ? "#eab308" : "#475569";
+};
+
+/** Figura que "se pone de pie" frente a la cámara, en el punto (x,y) del plano. */
+function Billboard(props: { x: number; y: number; ang: number; slide?: boolean; z?: number; children: any }) {
+  return (
+    <div
+      className="absolute"
+      style={{
+        left: props.x, top: props.y, width: 0, height: 0, pointerEvents: "none", zIndex: props.z,
+        transformStyle: "preserve-3d", transformOrigin: "0 0",
+        transform: `rotateZ(${-props.ang}deg) rotateX(${-TILT}deg)`,
+        transition: (props.slide ? "left .3s linear, top .3s linear, " : "") + "transform .5s ease-in-out",
+      }}
+    >
+      <div className="absolute" style={{ left: 0, bottom: 0, transform: "translateX(-50%)" }}>{props.children}</div>
+    </div>
+  );
+}
+
+function GroundTile(props: { i: number; onClick: (i: number) => void }) {
+  const t = TILES[props.i];
+  const { col, row } = tileCell(props.i);
+  const owner = G.owners[props.i];
+  const band = bandOf(t);
+  const current = G.current >= 0 && G.players[G.current]?.pos === props.i;
+  return (
+    <button
+      onClick={() => props.onClick(props.i)}
+      aria-label={`Casilla ${t.n}: ${t.name}`}
+      className={"tile absolute " + (current ? "tile-pulse" : "")}
+      style={{
+        left: col * CELLPX, top: row * CELLPX, width: CELLPX, height: CELLPX,
+        background: `linear-gradient(135deg, ${band}88, #1e293b 75%)`,
+        border: "2px solid #020617",
+        boxShadow: owner !== null ? `inset 0 0 0 7px ${partyAccentOf(G.players[owner])}` : "inset 0 0 0 2px #475569",
+        outline: current ? "5px solid #eab308" : "none", outlineOffset: -5,
+      }}
+    />
+  );
+}
+
+function TileProp(props: { i: number; ang: number; onClick: (i: number) => void }) {
+  const t = TILES[props.i];
+  const { x, y } = tileXY(props.i);
+  const o = outward(props.i);
+  const owner = G.owners[props.i];
+  const band = bandOf(t);
+  return (
+    <Billboard x={x + o.dx * 96} y={y + o.dy * 96} ang={props.ang}>
+      <button
+        onClick={() => props.onClick(props.i)}
+        tabIndex={-1}
+        className="keep relative flex items-stretch bg-slate-900/95 text-left"
+        style={{ width: 142, pointerEvents: "auto", minHeight: 0, borderTop: `6px solid ${band}`, borderBottom: owner !== null ? `6px solid ${partyAccentOf(G.players[owner])}` : "2px solid #020617", borderLeft: "2px solid #020617", borderRight: "2px solid #020617", boxShadow: "3px 3px 0 rgba(2,6,23,.7)" }}
+      >
+        <span className="keep grid place-items-center shrink-0" style={{ width: 46, background: "#0f172a" }}>
+          <Sprite name={tileIcon(t)} size={36} />
+        </span>
+        <span className="keep block px-1.5 py-0.5 min-w-0">
+          <span className="keep block text-slate-100" style={{ fontSize: 19, lineHeight: 0.95 }}>{t.name}</span>
+          {t.type === "sector" && <span className="keep block text-amber-300" style={{ fontSize: 18, lineHeight: 1 }}>${t.cost}M · +{t.votes}★</span>}
+        </span>
+        {owner !== null && <span className="keep absolute -top-[24px] -right-1"><Emblem party={G.players[owner].party} size={14} box /></span>}
+      </button>
+    </Billboard>
+  );
+}
+
+function Standee(props: { p: Player; k: number; n: number; ang: number }) {
+  const p = props.p;
+  const { x, y } = tileXY(p.pos);
+  const o = outward(p.pos);
+  const tang = o.dx !== 0 && o.dy === 0 ? { tx: 0, ty: 1 } : { tx: 1, ty: 0 };
+  const off = (props.k - (props.n - 1) / 2) * 26;
+  const px0 = x - o.dx * 12 + tang.tx * off;
+  const py0 = y - o.dy * 12 + tang.ty * off;
+  const active = G.current === p.id;
+  const col = partyColorOf(p) === "#1e293b" ? "#94a3b8" : partyColorOf(p);
+  return (
+    <>
+      <div className="absolute" style={{ left: px0 - 24, top: py0 - 9, width: 48, height: 18, background: "radial-gradient(ellipse at center, rgba(0,0,0,.55) 0 55%, transparent 60%)", transition: "left .3s linear, top .3s linear", pointerEvents: "none" }} />
+      <Billboard x={px0} y={py0} ang={props.ang} slide z={active ? 5 : 2}>
+        <div className={"flex flex-col items-center " + (active ? "pawn-walk" : "")}>
+          {active && <div className="stand-pointer" />}
+          <div className="grid place-items-center" style={{ width: 46, height: 52, background: col, border: "4px solid #f8fafc", boxShadow: "3px 3px 0 #020617" }}>
+            <Sprite name={"e_" + p.party} size={30} />
+          </div>
+          <div style={{ width: 54, height: 9, background: "#020617", marginTop: -2 }} />
+        </div>
+      </Billboard>
+    </>
+  );
+}
+
+function TravelBoard(props: { onTile: (i: number) => void; height: string; hud: any }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 360, h: 440 });
+  const angRef = useRef(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    setSize({ w: el.clientWidth, h: el.clientHeight });
+    return () => ro.disconnect();
+  }, []);
+  const cur = G.current >= 0 ? G.players[G.current] : null;
+  const follow = !!cur;
+  let ang = 0;
+  let tilt = 46;
+  let scale = size.w / (PW * 1.12);
+  let fx = PW / 2, fy = PW / 2, oy = 0.5;
+  if (follow) {
+    const target = SEG_ANGLE[Math.floor(cur!.pos / 7) % 4];
+    const d = ((((target - angRef.current) % 360) + 540) % 360) - 180;
+    angRef.current += d;
+    ang = angRef.current;
+    tilt = TILT;
+    scale = Math.max(0.5, Math.min(1.25, size.w / 470));
+    const c = tileXY(cur!.pos);
+    fx = c.x; fy = c.y; oy = 0.74;
+  } else {
+    ang = angRef.current;
+  }
+  const byTile = new Map<number, Player[]>();
+  G.players.forEach((p) => byTile.set(p.pos, [...(byTile.get(p.pos) ?? []), p]));
+  return (
+    <div ref={ref} className="travel-vp relative w-full overflow-hidden border-[3px] border-slate-950" style={{ height: props.height, perspective: 720, perspectiveOrigin: "50% 38%", background: "linear-gradient(#0a1020 0%, #17243f 45%, #0f172a 100%)", boxShadow: "4px 4px 0 #020617" }}>
+      <div className="absolute" style={{ left: "50%", top: `${oy * 100}%`, width: 0, height: 0, transformStyle: "preserve-3d", transform: `rotateX(${tilt}deg) rotateZ(${ang}deg) scale(${scale})`, transition: "transform .5s ease-in-out" }}>
+        <div className="absolute" style={{ left: 0, top: 0, width: PW, height: PW, transformStyle: "preserve-3d", transform: `translate(${-fx}px, ${-fy}px)`, transition: "transform .3s linear" }}>
+          {/* suelo */}
+          <div className="absolute" style={{ left: -16, top: -16, width: PW + 32, height: PW + 32, background: "#0b1220", boxShadow: "0 0 0 6px #020617, 0 0 0 10px #334155" }} />
+          <div className="absolute plaza" style={{ left: CELLPX, top: CELLPX, width: PW - 2 * CELLPX, height: PW - 2 * CELLPX }}>
+            <div className="absolute inset-0 grid place-items-center">
+              <div className="text-center opacity-80">
+                <Sprite name="crown" size={110} />
+                <div className={px + " text-[26px] text-amber-400 mt-3 leading-snug"}>CAMPAÑA</div>
+                <div className={px + " text-[26px] text-amber-400 leading-snug"}>Y PODER</div>
+              </div>
+            </div>
+          </div>
+          {TILES.map((_, i) => <GroundTile key={i} i={i} onClick={props.onTile} />)}
+          {/* figuras en pie (sectores y fichas) */}
+          {TILES.map((_, i) => <TileProp key={"p" + i} i={i} ang={ang} onClick={props.onTile} />)}
+          {G.players.map((p) => {
+            const here = byTile.get(p.pos)!;
+            return <Standee key={p.id} p={p} k={here.indexOf(p)} n={here.length} ang={ang} />;
+          })}
+        </div>
+      </div>
+      {props.hud}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- panel central --------
 function LogView() {
   const ref = useRef<HTMLDivElement>(null);
@@ -370,6 +544,90 @@ function HandPanel(props: { viewer: Player | null; hidden: boolean }) {
         </div>
       )}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- ficha de casilla ------
+/** Ventana flotante al detenerse una ficha: nombre, sector e historia breve de la casilla. */
+function LandingCard() {
+  const L = G.landed;
+  const [hidden, setHidden] = useState(0);
+  const id = L ? L.id : 0;
+  useEffect(() => {
+    if (!id) return;
+    const t = setTimeout(() => setHidden(id), 7000);
+    return () => clearTimeout(t);
+  }, [id]);
+  if (!L || hidden === L.id || G.election || G.over) return null;
+  const t = TILES[L.i];
+  const g = t.group ? GROUPS[t.group] : null;
+  const who = G.players[L.who];
+  const owner = G.owners[L.i];
+  const band = bandOf(t);
+  const kind = g ? `${g.sector} (${g.name})` : t.type === "go" ? "Salida" : t.type === "action" ? "Casilla de Acción" : t.type === "debate" ? "Debate" : t.type === "tribunal" ? "Justicia" : t.type === "cumbre" ? "Negociación" : "Emergencia";
+  return (
+    <div key={L.id} className="landing-in absolute left-1/2 top-2 z-30 w-[min(380px,94%)]" style={{ transform: "translateX(-50%)" }} onClick={() => setHidden(L.id)}>
+      <div className="px-box bg-slate-900" style={{ borderTop: `10px solid ${band}` }}>
+        <div className="flex items-center gap-2 px-2 pt-1.5">
+          <Sprite name={tileIcon(t)} size={34} />
+          <div className="min-w-0 flex-1">
+            <div className={px + " text-[11px] text-amber-300 leading-snug"}>{t.name}</div>
+            <div className="keep text-slate-400 mt-0.5" style={{ fontSize: 16, lineHeight: 1 }}>Casilla {t.n} · {kind}</div>
+          </div>
+          <div className="keep shrink-0 self-start" style={{ fontSize: 16, lineHeight: 1 }}>{who && <span style={{ color: partyAccentOf(who) }}>{PARTIES[who.party].short}</span>}</div>
+        </div>
+        <p className="keep px-2 pt-1 pb-1.5 text-slate-200" style={{ fontSize: 18, lineHeight: 1.05 }}>{LORE[L.i]}</p>
+        {t.type === "sector" && (
+          <div className="keep flex flex-wrap items-center gap-x-3 gap-y-0.5 px-2 pb-1.5" style={{ fontSize: 17, lineHeight: 1 }}>
+            <span className="text-amber-300">Costo ${t.cost}M</span>
+            <span className="text-rose-300">Tarifa ${t.fee}M</span>
+            <span className="text-emerald-300">+{t.votes} Votos</span>
+            <span className="text-slate-400">{owner === null ? "Libre" : `Dueño: ${PARTIES[G.players[owner].party].short}`}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TravelHud(props: { withAction: boolean }) {
+  const pr = PROMPT;
+  const myRoll = !!pr && pr.kind === "roll" && !pr.auto;
+  const myStrat = !!pr && pr.kind === "strategy" && !pr.auto;
+  const cur = G.current >= 0 ? G.players[G.current] : null;
+  return (
+    <>
+      <div className="absolute left-2 bottom-2 z-20 flex items-center gap-1.5 pointer-events-none">
+        <Die v={G.dice.a} rolling={G.dice.rolling} />
+        {!G.dice.single && <Die v={G.dice.b} rolling={G.dice.rolling} />}
+        {!G.dice.rolling && !G.dice.single && <span className={px + " text-[14px] text-amber-300 ml-1 title-glow"}>{G.dice.a + G.dice.b}</span>}
+      </div>
+      {cur && (
+        <div className="absolute right-2 top-2 z-10 flex items-center gap-1.5 bg-slate-900/85 border-2 border-slate-950 px-1.5 py-1 pointer-events-none">
+          <Emblem party={cur.party} size={14} box />
+          <span className="text-[18px] leading-none" style={{ color: partyAccentOf(cur) }}>{nm(cur)}</span>
+        </div>
+      )}
+      {props.withAction && (
+        <div className="absolute right-2 bottom-2 z-20 flex flex-col items-end gap-1">
+          {myRoll && <button className="px-btn pulse-gold" onClick={() => answer("roll")}>Lanzar dados</button>}
+          {myStrat && <button className="px-btn" onClick={() => answer({ t: "end" })}>Terminar turno ({pr!.data?.played ?? 0}/2)</button>}
+          {!myRoll && !myStrat && cur && (
+            <div className="bg-slate-900/85 border-2 border-slate-950 px-2 py-1 text-[19px] text-slate-300">
+              Turno de <b style={{ color: partyAccentOf(cur) }}>{nm(cur)}</b>{cur.isBot ? " (IA)…" : "…"}
+            </div>
+          )}
+        </div>
+      )}
+      {G.banner && (
+        <div className="absolute inset-0 z-20 grid place-items-center bg-slate-950/50 pointer-events-none">
+          <div className="banner-in px-box px-3 py-2 text-center max-w-[92%]" style={{ borderColor: "#020617", background: G.banner.tone === "bad" ? "#7f1d1d" : G.banner.tone === "gold" ? "#713f12" : "#1e3a8a" }}>
+            <div className={px + " text-[11px] text-amber-300 mb-1"}>{G.banner.title}</div>
+            <div className="text-[21px] leading-tight text-white">{G.banner.body}</div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -833,6 +1091,7 @@ function TileModal(props: { i: number; onClose: () => void }) {
           {owner === null ? <span className="text-emerald-300">Sector libre.</span> : <span>Dueño: <b style={{ color: partyAccentOf(G.players[owner]) }}>{PARTIES[G.players[owner].party].name}</b>{mono ? " (Monopolio)" : ""}</span>}
         </div>
       )}
+      <p className="text-[19px] leading-tight text-slate-400 italic mb-2">{LORE[props.i]}</p>
       {t.note && <div className="text-[18px] leading-tight text-slate-300 mb-2">{t.note}</div>}
       <button className="px-btn" onClick={props.onClose}>Cerrar</button>
     </Overlay>
@@ -1093,6 +1352,31 @@ function GameScreen() {
   };
   // Móvil: hoja inferior abierta ("hand" | "log" | "menu" | id de jugador)
   const [sheet, setSheet] = useState<null | "hand" | "log" | "menu" | number>(null);
+  const [cam, setCam] = useState<"travel" | "map">("travel");
+  const stage = (
+    <div className="relative">
+      {cam === "travel" ? (
+        <TravelBoard onTile={setTile} height={MOBILE ? "min(64dvh, 124vw)" : "min(76dvh, 64vw)"} hud={<TravelHud withAction={!MOBILE} />} />
+      ) : (
+        <Board onTile={setTile}>{MOBILE ? <MobileCenter /> : <CenterPanel />}</Board>
+      )}
+      <LandingCard />
+    </div>
+  );
+  const camBtn = (
+    <button className="px-btn !text-[10px] !py-2 !px-3 !bg-slate-600 !text-white shrink-0" onClick={() => setCam(cam === "travel" ? "map" : "travel")}>
+      Vista: {cam === "travel" ? "Viaje" : "Mapa"}
+    </button>
+  );
+  const logSheet = sheet === "log" && (
+    <Sheet title="REGISTRO" onClose={() => setSheet(null)}>
+      <div className="flex flex-col gap-1">
+        {G.log.slice(-80).map((l) => (
+          <div key={l.id} className={"text-[19px] leading-[1.1] " + (LOG_TONE[l.tone] ?? "text-slate-300") + (l.tone === "turn" ? " border-t border-slate-700 pt-1 mt-1" : "")}>{l.text}</div>
+        ))}
+      </div>
+    </Sheet>
+  );
   const stratMine = !!pr && pr.kind === "strategy" && !pr.auto;
   const played = stratMine ? (pr!.data?.played ?? 0) : -1;
   useEffect(() => {
@@ -1118,32 +1402,22 @@ function GameScreen() {
           <div className="flex items-center gap-2 min-w-0">
             <Sprite name="crown" size={20} />
             <span className={px + " text-[11px] text-amber-300 whitespace-nowrap"}>AÑO {G.round}/{G.total}</span>
-            <span className="flex items-center gap-1 text-[18px] text-slate-300 min-w-0 truncate">{gov ? <b style={{ color: partyAccentOf(gov) }}>{nm(gov)}</b> : "Vacante"}</span>
           </div>
-          <button className="px-btn !text-[10px] !py-2 !px-3 !bg-slate-600 !text-white shrink-0" onClick={() => setSheet("menu")}>Menú</button>
+          <div className="flex items-center gap-1.5">
+            {camBtn}
+            <button className="px-btn !text-[10px] !py-2 !px-3 !bg-slate-600 !text-white shrink-0" onClick={() => setSheet("menu")}>Menú</button>
+          </div>
         </header>
         <div className="grid grid-cols-2 gap-1.5 mt-1.5">
           {G.players.map((p) => (
             <PlayerChip key={p.id} p={p} onClick={() => setSheet(p.id)} />
           ))}
         </div>
-        <div className="mt-1.5">
-          <Board onTile={setTile}>
-            <MobileCenter />
-          </Board>
-        </div>
+        <div className="mt-1.5">{stage}</div>
         <LogPanel onOpen={() => setSheet("log")} />
         <ActionBar viewer={viewer} hidden={hidden} onHand={() => setSheet("hand")} />
         {sheet === "hand" && viewer && !hidden && <HandSheet viewer={viewer} onClose={() => setSheet(null)} />}
-        {sheet === "log" && (
-          <Sheet title="REGISTRO" onClose={() => setSheet(null)}>
-            <div className="flex flex-col gap-1">
-              {G.log.slice(-80).map((l) => (
-                <div key={l.id} className={"text-[19px] leading-[1.1] " + (LOG_TONE[l.tone] ?? "text-slate-300") + (l.tone === "turn" ? " border-t border-slate-700 pt-1 mt-1" : "")}>{l.text}</div>
-              ))}
-            </div>
-          </Sheet>
-        )}
+        {logSheet}
         {sheet === "menu" && (
           <Sheet title="MENÚ" onClose={() => setSheet(null)}>
             <div className="flex flex-col gap-3">
@@ -1173,6 +1447,7 @@ function GameScreen() {
           <span className="flex items-center gap-1 text-slate-300"><Sprite name="crown" size={16} />{gov ? <b style={{ color: partyAccentOf(gov) }}>{nm(gov)}</b> : "Vacante"}</span>
         </div>
         <div className="flex gap-2">
+          {camBtn}
           <button className="px-btn !text-[9px] !py-2 !bg-slate-600 !text-white" onClick={toggleFast}>Ritmo: {fast ? "Rápido" : "Normal"}</button>
           <button className="px-btn !text-[9px] !py-2" onClick={() => setManual(true)}>Manual y reglas</button>
           <button className="px-btn !text-[9px] !py-2 !bg-rose-700 !text-white" onClick={() => { if (window.confirm("¿Abandonar la partida actual?")) resetGame(); }}>Salir</button>
@@ -1180,9 +1455,8 @@ function GameScreen() {
       </header>
       <div className="max-w-[1280px] mx-auto mt-3 flex flex-col xl:flex-row gap-4">
         <div className="flex-1 min-w-0">
-          <Board onTile={setTile}>
-            <CenterPanel />
-          </Board>
+          {stage}
+          {cam === "travel" && <LogPanel onOpen={() => setSheet("log")} />}
           <HandPanel viewer={viewer} hidden={hidden} />
         </div>
         <aside className="xl:w-[330px] flex flex-col gap-3">
@@ -1191,6 +1465,7 @@ function GameScreen() {
           ))}
         </aside>
       </div>
+      {logSheet}
       {modals}
     </div>
   );
