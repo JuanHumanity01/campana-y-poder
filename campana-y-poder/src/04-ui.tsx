@@ -6,6 +6,21 @@ const tileIcon = (t: Tile) => (t.group ? GROUPS[t.group].icon : "t_" + t.type);
 const partyColorOf = (p: Player) => PARTIES[p.party].color;
 const partyAccentOf = (p: Player) => PARTIES[p.party].accent;
 
+// Modo móvil (teléfono en vertical): App lo recalcula en cada render y los componentes lo leen.
+let MOBILE = false;
+const MOBILE_MQ = "(max-width: 639px)";
+function useIsMobile() {
+  const [m, setM] = useState<boolean>(() => window.matchMedia(MOBILE_MQ).matches);
+  useEffect(() => {
+    const q = window.matchMedia(MOBILE_MQ);
+    const f = () => setM(q.matches);
+    q.addEventListener("change", f);
+    f();
+    return () => q.removeEventListener("change", f);
+  }, []);
+  return m;
+}
+
 function Emblem(props: { party: PartyId; size?: number; box?: boolean }) {
   const d = PARTIES[props.party];
   const s = props.size ?? 24;
@@ -51,27 +66,30 @@ function TileView(props: { i: number; onClick: (i: number) => void }) {
   const band = g ? g.color : t.type === "tribunal" ? "#64748b" : t.type === "crisis" ? "#7c3aed" : t.type === "cumbre" ? "#0ea5e9" : t.type === "go" ? "#eab308" : t.type === "debate" ? "#eab308" : "#334155";
   const current = G.current >= 0 && G.players[G.current]?.pos === i;
   const price = t.type === "sector" ? `$${t.cost}M` : "";
+  const mob = MOBILE;
+  const pawn = mob ? (here.length > 2 ? 16 : 20) : 20;
   return (
     <button
       onClick={() => props.onClick(i)}
-      className={"relative flex flex-col min-w-0 min-h-0 overflow-hidden border-2 text-left transition-colors hover:brightness-125 " + (corner ? "bg-slate-700" : "bg-slate-800")}
+      className={"tile relative flex flex-col min-w-0 min-h-0 overflow-hidden border-2 text-left transition-colors hover:brightness-125 " + (corner ? "bg-slate-700" : "bg-slate-800")}
       style={{ gridColumn: col + 1, gridRow: row + 1, borderColor: current ? "#eab308" : "#020617", boxShadow: current ? "inset 0 0 0 2px #eab308" : "inset 0 0 0 1px #334155" }}
       title={t.name}
+      aria-label={`Casilla ${t.n}: ${t.name}`}
     >
-      <div className="h-[7px] sm:h-[10px] w-full flex items-center px-[2px]" style={{ background: band }}>
-        <span className={px + " text-[6px] sm:text-[7px] text-slate-950"}>{t.n}</span>
+      <div className="h-[7px] sm:h-[10px] w-full flex items-center px-[2px]" style={{ background: band, height: mob ? 11 : undefined }}>
+        <span className={px + " keep text-[6px] sm:text-[7px] text-slate-950"} style={mob ? { fontSize: 8 } : undefined}>{t.n}</span>
       </div>
       <div className="flex-1 flex flex-col items-center justify-start gap-0 px-[1px] pt-[1px] min-h-0">
-        <Sprite name={tileIcon(t)} size={22} className="tile-icon" />
+        <Sprite name={tileIcon(t)} size={mob ? 28 : 22} className={"tile-icon " + (mob && here.length > 0 ? "opacity-50" : "")} />
         <div className="hidden sm:block text-center text-[13px] leading-[0.9] text-slate-200 line-clamp-2 mt-[1px]">{t.name}</div>
         {price && <div className="hidden sm:block text-[13px] leading-none text-amber-300">{price}</div>}
       </div>
-      {owner !== null && <div className="absolute left-0 right-0 bottom-0 h-[5px]" style={{ background: partyAccentOf(G.players[owner]) }} />}
+      {owner !== null && <div className="absolute left-0 right-0 bottom-0 h-[5px]" style={{ background: partyAccentOf(G.players[owner]), height: mob ? 7 : undefined }} />}
       {here.length > 0 && (
-        <div className="absolute inset-x-0 bottom-[5px] flex flex-wrap-reverse justify-center gap-[1px]">
+        <div className="absolute inset-x-0 flex flex-wrap-reverse justify-center gap-[1px]" style={{ bottom: mob ? 7 : 5 }}>
           {here.map((p) => (
-            <span key={p.id} className={"inline-grid place-items-center border-2 border-white " + (G.current === p.id ? "pawn-active" : "")} style={{ width: 20, height: 20, background: partyColorOf(p), boxShadow: "1px 1px 0 #020617" }} title={nm(p)}>
-              <Sprite name={"e_" + p.party} size={13} />
+            <span key={p.id} className={"inline-grid place-items-center border-2 border-white " + (G.current === p.id ? "pawn-active" : "")} style={{ width: pawn, height: pawn, background: partyColorOf(p), boxShadow: "1px 1px 0 #020617" }} title={nm(p)}>
+              <Sprite name={"e_" + p.party} size={pawn === 16 ? 10 : 13} />
             </span>
           ))}
         </div>
@@ -82,7 +100,7 @@ function TileView(props: { i: number; onClick: (i: number) => void }) {
 
 function Board(props: { onTile: (i: number) => void; children: any }) {
   return (
-    <div className="relative mx-auto w-full max-w-[800px] aspect-square">
+    <div className="board-wrap relative mx-auto w-full max-w-[800px] aspect-square">
       <div className="absolute inset-0 grid gap-0 px-box !p-0 bg-slate-950" style={{ gridTemplateColumns: "repeat(8,minmax(0,1fr))", gridTemplateRows: "repeat(8,minmax(0,1fr))" }}>
         {TILES.map((_, i) => (
           <TileView key={i} i={i} onClick={props.onTile} />
@@ -265,11 +283,41 @@ function PlayerCard(props: { p: Player }) {
 }
 
 // ---------------------------------------------------------------- mano -----------------
-function CardView(props: { def: CardDef; cost: number; issue: string | null; clickable: boolean; onClick?: () => void; mini?: boolean }) {
+function CardView(props: { def: CardDef; cost: number; issue: string | null; clickable: boolean; onClick?: () => void; mini?: boolean; wide?: boolean }) {
   const { def } = props;
   const blue = def.color === "blue";
   const head = blue ? "#2563eb" : "#dc2626";
   const dim = !!props.issue;
+  if (props.wide)
+    return (
+      <button
+        onClick={props.onClick}
+        disabled={!props.clickable}
+        className={"game-card w-full text-left border-[3px] border-slate-950 flex " + (dim ? "opacity-70" : "")}
+        style={{ background: "#f1f5f9", color: "#0f172a", boxShadow: "3px 3px 0 #020617" }}
+      >
+        <div className="w-3 shrink-0" style={{ background: head }} />
+        <div className="flex-1 min-w-0 p-2">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className={px + " text-[9px] leading-snug"} style={{ color: head }}>{blue ? "AZUL" : "ROJA"}{def.tag ? ` · ${def.tag.toUpperCase()}` : ""}</div>
+              <div className={px + " text-[11px] leading-snug mt-1"}>{def.name}</div>
+            </div>
+            <span className="inline-flex items-center gap-1 bg-slate-950 px-1.5 py-0.5 shrink-0">
+              <Sprite name="coin" size={14} />
+              <span className="text-[22px] leading-none text-amber-300">{props.cost}</span>
+            </span>
+          </div>
+          <div className="text-[19px] leading-[1.1] mt-1.5">{def.text}</div>
+          {def.color === "red" && (
+            <div className="flex items-center gap-1 text-[18px] text-red-700 mt-1">
+              <Sprite name="flame" size={14} />+{def.scandal} Escándalo
+            </div>
+          )}
+          {props.issue && <div className="bg-slate-800 text-rose-200 text-[17px] px-1.5 py-0.5 mt-1.5 leading-tight">{props.issue}</div>}
+        </div>
+      </button>
+    );
   return (
     <button
       onClick={props.onClick}
@@ -325,11 +373,181 @@ function HandPanel(props: { viewer: Player | null; hidden: boolean }) {
   );
 }
 
+// ---------------------------------------------------------------- móvil ----------------
+function Sheet(props: { title: string; onClose: () => void; z?: number; children: any; footer?: any }) {
+  return (
+    <div className="fixed inset-0 flex items-end bg-slate-950/70" style={{ zIndex: props.z ?? 40 }} onClick={props.onClose}>
+      <div className="sheet-in px-box w-full max-h-[86dvh] flex flex-col bg-slate-800" style={{ borderBottomWidth: 0, paddingBottom: "env(safe-area-inset-bottom)" }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-2 px-3 py-2 border-b-[3px] border-slate-950">
+          <div className={px + " text-[11px] text-amber-300 leading-snug"}>{props.title}</div>
+          <button className="px-btn !text-[10px] !py-2 shrink-0" onClick={props.onClose}>Cerrar</button>
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3">{props.children}</div>
+        {props.footer && <div className="p-3 border-t-[3px] border-slate-950 bg-slate-900">{props.footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+function PlayerChip(props: { p: Player; onClick: () => void }) {
+  const p = props.p;
+  const d = PARTIES[p.party];
+  const lim = limitOf(p);
+  const hot = p.scandal >= lim - 1;
+  return (
+    <button onClick={props.onClick} className={"px-box !shadow-none text-left p-1.5 min-w-0 " + (G.current === p.id ? "ring-gold" : "")} style={{ borderTop: `6px solid ${d.color === "#1e293b" ? "#94a3b8" : d.color}` }}>
+      <div className="flex items-center gap-1 min-w-0">
+        <Emblem party={p.party} size={14} box />
+        {G.governor === p.id && <Sprite name="crown" size={16} title="Gobernante" />}
+        {p.inTribunal && <Sprite name="t_tribunal" size={16} title="En el Tribunal" />}
+        <span className="text-[17px] leading-none truncate" style={{ color: d.accent }}>{p.isBot ? d.short : p.name}</span>
+      </div>
+      <div className="flex items-center justify-between gap-1 mt-1 text-[19px] leading-none">
+        <span className="inline-flex items-center gap-0.5"><Sprite name="coin" size={13} />{p.money}</span>
+        <span className="inline-flex items-center gap-0.5"><Sprite name="vote" size={13} />{p.votes}{p.tempVotes ? `+${p.tempVotes}` : ""}</span>
+        <span className="inline-flex items-center gap-0.5"><Sprite name="card" size={13} />{p.hand.length}</span>
+        <span className={"inline-flex items-center gap-0.5 " + (hot ? "text-rose-300" : "")}><Sprite name="flame" size={13} />{p.scandal}</span>
+      </div>
+    </button>
+  );
+}
+
+function MobileCenter() {
+  const cur = G.current >= 0 ? G.players[G.current] : null;
+  const t = cur ? TILES[cur.pos] : null;
+  const owner = cur ? G.owners[cur.pos] : null;
+  const sub = !t ? "" : t.type === "sector" ? (owner === null ? `Libre · $${t.cost}M` : `Dueño: ${PARTIES[G.players[owner].party].short} · tarifa $${t.fee}M`) : t.note ? t.note.slice(0, 44) : "";
+  return (
+    <div className="relative h-full flex flex-col justify-between gap-1 bg-slate-900 border-[3px] border-slate-950 p-2" style={{ boxShadow: "inset 0 0 0 2px #1e293b" }}>
+      <div className="min-w-0">
+        {cur ? (
+          <div className="flex items-center gap-1.5 text-[18px] leading-none">
+            <Emblem party={cur.party} size={14} box />
+            <span style={{ color: partyAccentOf(cur) }}>{nm(cur)}</span>
+            <span className="text-slate-500">· casilla {cur.pos + 1}</span>
+          </div>
+        ) : (
+          <div className="text-[18px] text-slate-400">Elecciones en curso…</div>
+        )}
+        {t && (
+          <div className="mt-2 flex items-center gap-2">
+            <Sprite name={tileIcon(t)} size={36} />
+            <div className="min-w-0">
+              <div className="text-[22px] leading-none">{t.name}</div>
+              {sub && <div className="text-[17px] leading-tight text-slate-400 mt-1">{sub}</div>}
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="flex items-center gap-2">
+        <Die v={G.dice.a} rolling={G.dice.rolling} />
+        {!G.dice.single && <Die v={G.dice.b} rolling={G.dice.rolling} />}
+        {!G.dice.rolling && !G.dice.single && <span className={px + " text-[14px] text-amber-300 ml-1"}>{G.dice.a + G.dice.b}</span>}
+      </div>
+      {G.banner && (
+        <div className="absolute inset-0 z-20 grid place-items-center bg-slate-950/60 pointer-events-none">
+          <div className="banner-in px-box px-3 py-2 text-center max-w-[94%]" style={{ borderColor: "#020617", background: G.banner.tone === "bad" ? "#7f1d1d" : G.banner.tone === "gold" ? "#713f12" : "#1e3a8a" }}>
+            <div className={px + " text-[11px] text-amber-300 mb-1"}>{G.banner.title}</div>
+            <div className="text-[21px] leading-tight text-white">{G.banner.body}</div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const LOG_TONE: Record<string, string> = { info: "text-slate-300", good: "text-emerald-300", bad: "text-rose-300", gold: "text-amber-300", turn: "text-sky-300", blue: "text-blue-300", red: "text-red-300" };
+function LogPanel(props: { onOpen: () => void }) {
+  const last = G.log.slice(-5);
+  return (
+    <div className="px-box mt-2 p-2">
+      <div className="flex items-center justify-between mb-1">
+        <div className={px + " text-[10px] text-amber-300"}>REGISTRO</div>
+        <button className="px-btn !text-[9px] !py-1 !bg-slate-600 !text-white" onClick={props.onOpen}>Ver todo</button>
+      </div>
+      <div className="flex flex-col gap-0.5">
+        {last.map((l) => (
+          <div key={l.id} className={"text-[19px] leading-[1.1] " + (LOG_TONE[l.tone] ?? "text-slate-300")}>{l.text}</div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2 pt-2 border-t-2 border-slate-950">
+        <DeckStack label="Azul" n={G.decks.blue.length} color="#2563eb" />
+        <DeckStack label="Roja" n={G.decks.red.length} color="#dc2626" />
+        <DeckStack label="Debates" n={G.debateDeck.length} color="#eab308" />
+        <DeckStack label="Crisis" n={G.crisisDeck.length} color="#7c3aed" />
+      </div>
+    </div>
+  );
+}
+
+function ActionBar(props: { viewer: Player | null; hidden: boolean; onHand: () => void }) {
+  const pr = PROMPT;
+  const v = props.viewer;
+  const myRoll = !!pr && pr.kind === "roll" && !pr.auto;
+  const myStrat = !!pr && pr.kind === "strategy" && !pr.auto;
+  const cur = G.current >= 0 ? G.players[G.current] : null;
+  const canHand = !!v && !props.hidden;
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-30 bg-slate-900 border-t-[3px] border-slate-950 px-2 pt-2 flex gap-2" style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}>
+      <button className={"px-btn shrink-0 min-w-[96px] " + (myStrat ? "pulse-gold" : "!bg-slate-600 !text-white")} disabled={!canHand} onClick={props.onHand}>
+        Mano{canHand ? ` ${v!.hand.length}` : ""}
+      </button>
+      {myRoll ? (
+        <button className="px-btn flex-1 !text-[13px] pulse-gold" onClick={() => answer("roll")}>Lanzar dados</button>
+      ) : myStrat ? (
+        <button className="px-btn flex-1" onClick={() => answer({ t: "end" })}>Terminar turno ({pr!.data?.played ?? 0}/2)</button>
+      ) : (
+        <div className="flex-1 flex items-center text-[20px] leading-tight text-slate-400 px-1">
+          {cur ? (
+            <span>
+              Turno de <b style={{ color: partyAccentOf(cur) }}>{nm(cur)}</b>
+              {cur.isBot ? " (IA)…" : "…"}
+            </span>
+          ) : (
+            "Elecciones en curso…"
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HandSheet(props: { viewer: Player; onClose: () => void }) {
+  const v = props.viewer;
+  const pr = PROMPT;
+  const canPlay = !!pr && pr.kind === "strategy" && !pr.auto && pr.who === v.id;
+  return (
+    <Sheet
+      title={`MANO · ${PARTIES[v.party].short.toUpperCase()} · ${v.hand.length}/${MAX_HAND} · $${v.money}M`}
+      onClose={props.onClose}
+      footer={
+        canPlay ? (
+          <div className="flex items-center gap-3">
+            <div className="flex-1 text-[19px] leading-tight text-slate-300">Toca una carta para jugarla ({pr!.data?.played ?? 0}/2).</div>
+            <button className="px-btn" onClick={() => answer({ t: "end" })}>Terminar turno</button>
+          </div>
+        ) : undefined
+      }
+    >
+      {v.hand.length === 0 ? (
+        <div className="text-slate-400 text-[20px] py-6 text-center">No tienes cartas. Cae en una Casilla de Acción para robar.</div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {v.hand.map((c) => {
+            const def = CARD[c.key];
+            return <CardView key={c.uid} wide def={def} cost={cardCost(v, def)} issue={cardIssue(v, def)} clickable={canPlay} onClick={() => answer({ t: "card", uid: c.uid })} />;
+          })}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
 // ---------------------------------------------------------------- modales --------------
 function Overlay(props: { z?: number; children: any; wide?: boolean }) {
   return (
-    <div className="fixed inset-0 grid place-items-center bg-slate-950/75 p-3 overflow-y-auto" style={{ zIndex: props.z ?? 50 }}>
-      <div className={"modal-in px-box bg-slate-800 p-4 max-h-[94vh] overflow-y-auto " + (props.wide ? "w-[min(820px,96vw)]" : "w-[min(560px,96vw)]")}>{props.children}</div>
+    <div className="fixed inset-0 flex items-end sm:items-center justify-center bg-slate-950/75 sm:p-3" style={{ zIndex: props.z ?? 50 }}>
+      <div className={"modal-in px-box bg-slate-800 p-4 max-h-[92dvh] sm:max-h-[94vh] overflow-y-auto overscroll-contain w-full " + (props.wide ? "sm:w-[min(820px,96vw)]" : "sm:w-[min(560px,96vw)]")} style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>{props.children}</div>
     </div>
   );
 }
@@ -547,8 +765,8 @@ function ElectionOverlay() {
   const max = Math.max(8, ...Object.values(el.counts).map((x) => x + 1));
   const rows = [...G.players];
   return (
-    <div className="fixed inset-0 grid place-items-center bg-slate-950/80 p-3" style={{ zIndex: 45 }}>
-      <div className="modal-in px-box bg-slate-800 p-4 w-[min(760px,96vw)]">
+    <div className="fixed inset-0 flex items-end sm:items-center justify-center bg-slate-950/80 sm:p-3" style={{ zIndex: 45 }}>
+      <div className="modal-in px-box bg-slate-800 p-4 w-full sm:w-[min(760px,96vw)] max-h-[92dvh] overflow-y-auto" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
         <div className="flex items-center gap-2 mb-1">
           <Sprite name="vote" size={28} />
           <h2 className={px + " text-[13px] text-amber-300"}>ELECCIONES ANUALES · AÑO {G.round}</h2>
@@ -561,7 +779,7 @@ function ElectionOverlay() {
             const winner = el.winner === p.id;
             return (
               <div key={p.id} className="flex items-center gap-2">
-                <div className="w-[150px] flex items-center gap-1.5 text-[17px]" style={{ color: partyAccentOf(p) }}>
+                <div className="w-[104px] sm:w-[150px] shrink-0 flex items-center gap-1.5 text-[17px]" style={{ color: partyAccentOf(p) }}>
                   <Emblem party={p.party} size={16} box /> {PARTIES[p.party].short}
                   {winner && <Sprite name="crown" size={18} />}
                 </div>
@@ -873,6 +1091,76 @@ function GameScreen() {
     SPEED = f ? 0.4 : 1;
     BOT_MS = f ? 250 : 650;
   };
+  // Móvil: hoja inferior abierta ("hand" | "log" | "menu" | id de jugador)
+  const [sheet, setSheet] = useState<null | "hand" | "log" | "menu" | number>(null);
+  const stratMine = !!pr && pr.kind === "strategy" && !pr.auto;
+  const played = stratMine ? (pr!.data?.played ?? 0) : -1;
+  useEffect(() => {
+    if (!MOBILE) return;
+    if (stratMine && played < 2) setSheet("hand");
+    else if (!stratMine) setSheet((s) => (s === "hand" ? null : s));
+  }, [stratMine, played]);
+  const modals = (
+    <>
+      {tile !== null && <TileModal i={tile} onClose={() => setTile(null)} />}
+      {G.election && <ElectionOverlay />}
+      {pr && pr.show && !pr.data?.inElection && (pr.kind === "choice" || pr.kind === "notice" || pr.kind === "hotseat") && <ChoiceModal key={pr.id} pr={pr} />}
+      {pr && pr.show && pr.kind === "debateVote" && <DebateModal key={pr.id} pr={pr} />}
+      {pr && pr.show && pr.kind === "trade" && <TradeModal key={pr.id} pr={pr} />}
+      {manual && <Manual onClose={() => setManual(false)} />}
+      {G.over && <EndScreen onMenu={resetGame} />}
+    </>
+  );
+  if (MOBILE)
+    return (
+      <div className="min-h-screen px-1.5 pt-1.5 pb-[96px]">
+        <header className="px-box !shadow-none px-2 py-1.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Sprite name="crown" size={20} />
+            <span className={px + " text-[11px] text-amber-300 whitespace-nowrap"}>AÑO {G.round}/{G.total}</span>
+            <span className="flex items-center gap-1 text-[18px] text-slate-300 min-w-0 truncate">{gov ? <b style={{ color: partyAccentOf(gov) }}>{nm(gov)}</b> : "Vacante"}</span>
+          </div>
+          <button className="px-btn !text-[10px] !py-2 !px-3 !bg-slate-600 !text-white shrink-0" onClick={() => setSheet("menu")}>Menú</button>
+        </header>
+        <div className="grid grid-cols-2 gap-1.5 mt-1.5">
+          {G.players.map((p) => (
+            <PlayerChip key={p.id} p={p} onClick={() => setSheet(p.id)} />
+          ))}
+        </div>
+        <div className="mt-1.5">
+          <Board onTile={setTile}>
+            <MobileCenter />
+          </Board>
+        </div>
+        <LogPanel onOpen={() => setSheet("log")} />
+        <ActionBar viewer={viewer} hidden={hidden} onHand={() => setSheet("hand")} />
+        {sheet === "hand" && viewer && !hidden && <HandSheet viewer={viewer} onClose={() => setSheet(null)} />}
+        {sheet === "log" && (
+          <Sheet title="REGISTRO" onClose={() => setSheet(null)}>
+            <div className="flex flex-col gap-1">
+              {G.log.slice(-80).map((l) => (
+                <div key={l.id} className={"text-[19px] leading-[1.1] " + (LOG_TONE[l.tone] ?? "text-slate-300") + (l.tone === "turn" ? " border-t border-slate-700 pt-1 mt-1" : "")}>{l.text}</div>
+              ))}
+            </div>
+          </Sheet>
+        )}
+        {sheet === "menu" && (
+          <Sheet title="MENÚ" onClose={() => setSheet(null)}>
+            <div className="flex flex-col gap-3">
+              <button className="px-btn !bg-slate-600 !text-white" onClick={toggleFast}>Ritmo: {fast ? "Rápido" : "Normal"}</button>
+              <button className="px-btn" onClick={() => { setSheet(null); setManual(true); }}>Manual y reglas</button>
+              <button className="px-btn !bg-rose-700 !text-white" onClick={() => { if (window.confirm("¿Abandonar la partida actual?")) resetGame(); }}>Salir de la partida</button>
+            </div>
+          </Sheet>
+        )}
+        {typeof sheet === "number" && G.players[sheet] && (
+          <Sheet title="PARTIDO" onClose={() => setSheet(null)}>
+            <PlayerCard p={G.players[sheet]} />
+          </Sheet>
+        )}
+        {modals}
+      </div>
+    );
   return (
     <div className="min-h-screen p-2 sm:p-4">
       <header className="max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-2 px-box px-3 py-2">
@@ -903,19 +1191,18 @@ function GameScreen() {
           ))}
         </aside>
       </div>
-      {tile !== null && <TileModal i={tile} onClose={() => setTile(null)} />}
-      {G.election && <ElectionOverlay />}
-      {pr && pr.show && !pr.data?.inElection && (pr.kind === "choice" || pr.kind === "notice" || pr.kind === "hotseat") && <ChoiceModal key={pr.id} pr={pr} />}
-      {pr && pr.show && pr.kind === "debateVote" && <DebateModal key={pr.id} pr={pr} />}
-      {pr && pr.show && pr.kind === "trade" && <TradeModal key={pr.id} pr={pr} />}
-      {manual && <Manual onClose={() => setManual(false)} />}
-      {G.over && <EndScreen onMenu={resetGame} />}
+      {modals}
     </div>
   );
 }
 
 function App() {
   useVersion();
+  const mobile = useIsMobile();
+  MOBILE = mobile;
+  useEffect(() => {
+    document.body.classList.toggle("mob", mobile);
+  }, [mobile]);
   return G ? <GameScreen /> : <Setup />;
 }
 

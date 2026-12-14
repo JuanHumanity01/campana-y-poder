@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0f172a" />
 <title>Campaña y Poder</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -51,6 +52,24 @@
   @keyframes modalIn { from{transform:translateY(14px);opacity:0} to{transform:none;opacity:1} }
   .dots::after { content:""; animation: dots 1.2s steps(4) infinite; }
   @keyframes dots { 0%{content:""} 25%{content:"."} 50%{content:".."} 75%{content:"..."} }
+  html { -webkit-text-size-adjust:100%; }
+  button, .px-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .sheet-in { animation: sheetIn .2s steps(4) both; }
+  @keyframes sheetIn { from{transform:translateY(40%);opacity:0} to{transform:none;opacity:1} }
+  .pulse-gold { animation: pulseGold .9s steps(2) infinite; }
+  @keyframes pulseGold { 50% { box-shadow:3px 3px 0 var(--ink), 0 0 0 4px #fde68a; } }
+  /* teléfono en horizontal: el tablero no puede ser más alto que la pantalla */
+  @media (max-height:500px) and (min-width:640px) { .board-wrap { max-width: calc(100dvh - 24px); } }
+  /* Modo móvil (body.mob, vertical): textos mínimos legibles y botones tocables */
+  .mob .px-btn { min-height:46px; font-size:12px; }
+  .mob button:not(.tile) { min-height:44px; }
+  .mob input { font-size:18px !important; min-height:44px; }
+  .mob .font-px:is([class*="text-[6px]"],[class*="text-[7px]"],[class*="text-[8px]"],[class*="text-[9px]"]):not(.keep) { font-size:10px !important; }
+  .mob .font-px:is([class*="text-[10px]"],[class*="text-[11px]"]):not(.keep) { font-size:11px !important; }
+  .mob .font-px:is([class*="text-[12px]"],[class*="text-[13px]"]):not(.keep) { font-size:12px !important; }
+  .mob :is([class*="text-[13px]"],[class*="text-[14px]"],[class*="text-[15px]"]):not(.font-px):not(.keep) { font-size:18px !important; }
+  .mob :is([class*="text-[16px]"],[class*="text-[17px]"]):not(.font-px):not(.keep) { font-size:19px !important; }
+  .mob :is([class*="text-[18px]"],[class*="text-[19px]"]):not(.font-px):not(.keep) { font-size:21px !important; }
   @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
 </style>
 </head>
