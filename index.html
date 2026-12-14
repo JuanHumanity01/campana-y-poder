@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0f172a" />
 <title>Campaña y Poder</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -51,6 +52,24 @@
   @keyframes modalIn { from{transform:translateY(14px);opacity:0} to{transform:none;opacity:1} }
   .dots::after { content:""; animation: dots 1.2s steps(4) infinite; }
   @keyframes dots { 0%{content:""} 25%{content:"."} 50%{content:".."} 75%{content:"..."} }
+  html { -webkit-text-size-adjust:100%; }
+  button, .px-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .sheet-in { animation: sheetIn .2s steps(4) both; }
+  @keyframes sheetIn { from{transform:translateY(40%);opacity:0} to{transform:none;opacity:1} }
+  .pulse-gold { animation: pulseGold .9s steps(2) infinite; }
+  @keyframes pulseGold { 50% { box-shadow:3px 3px 0 var(--ink), 0 0 0 4px #fde68a; } }
+  /* teléfono en horizontal: el tablero no puede ser más alto que la pantalla */
+  @media (max-height:500px) and (min-width:640px) { .board-wrap { max-width: calc(100dvh - 24px); } }
+  /* Modo móvil (body.mob, vertical): textos mínimos legibles y botones tocables */
+  .mob .px-btn { min-height:46px; font-size:12px; }
+  .mob button:not(.tile) { min-height:44px; }
+  .mob input { font-size:18px !important; min-height:44px; }
+  .mob .font-px:is([class*="text-[6px]"],[class*="text-[7px]"],[class*="text-[8px]"],[class*="text-[9px]"]):not(.keep) { font-size:10px !important; }
+  .mob .font-px:is([class*="text-[10px]"],[class*="text-[11px]"]):not(.keep) { font-size:11px !important; }
+  .mob .font-px:is([class*="text-[12px]"],[class*="text-[13px]"]):not(.keep) { font-size:12px !important; }
+  .mob :is([class*="text-[13px]"],[class*="text-[14px]"],[class*="text-[15px]"]):not(.font-px):not(.keep) { font-size:18px !important; }
+  .mob :is([class*="text-[16px]"],[class*="text-[17px]"]):not(.font-px):not(.keep) { font-size:19px !important; }
+  .mob :is([class*="text-[18px]"],[class*="text-[19px]"]):not(.font-px):not(.keep) { font-size:21px !important; }
   @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
 </style>
 </head>
@@ -1899,6 +1918,19 @@ const px = "font-px";
 const tileIcon = (t) => t.group ? GROUPS[t.group].icon : "t_" + t.type;
 const partyColorOf = (p) => PARTIES[p.party].color;
 const partyAccentOf = (p) => PARTIES[p.party].accent;
+let MOBILE = false;
+const MOBILE_MQ = "(max-width: 639px)";
+function useIsMobile() {
+  const [m, setM] = useState(() => window.matchMedia(MOBILE_MQ).matches);
+  useEffect(() => {
+    const q = window.matchMedia(MOBILE_MQ);
+    const f = () => setM(q.matches);
+    q.addEventListener("change", f);
+    f();
+    return () => q.removeEventListener("change", f);
+  }, []);
+  return m;
+}
 function Emblem(props) {
   const d = PARTIES[props.party];
   const s = props.size ?? 24;
@@ -1924,22 +1956,25 @@ function TileView(props) {
   const band = g ? g.color : t.type === "tribunal" ? "#64748b" : t.type === "crisis" ? "#7c3aed" : t.type === "cumbre" ? "#0ea5e9" : t.type === "go" ? "#eab308" : t.type === "debate" ? "#eab308" : "#334155";
   const current = G.current >= 0 && G.players[G.current]?.pos === i;
   const price = t.type === "sector" ? `$${t.cost}M` : "";
+  const mob = MOBILE;
+  const pawn = mob ? here.length > 2 ? 16 : 20 : 20;
   return /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => props.onClick(i),
-      className: "relative flex flex-col min-w-0 min-h-0 overflow-hidden border-2 text-left transition-colors hover:brightness-125 " + (corner ? "bg-slate-700" : "bg-slate-800"),
+      className: "tile relative flex flex-col min-w-0 min-h-0 overflow-hidden border-2 text-left transition-colors hover:brightness-125 " + (corner ? "bg-slate-700" : "bg-slate-800"),
       style: { gridColumn: col + 1, gridRow: row + 1, borderColor: current ? "#eab308" : "#020617", boxShadow: current ? "inset 0 0 0 2px #eab308" : "inset 0 0 0 1px #334155" },
-      title: t.name
+      title: t.name,
+      "aria-label": `Casilla ${t.n}: ${t.name}`
     },
-    /* @__PURE__ */ React.createElement("div", { className: "h-[7px] sm:h-[10px] w-full flex items-center px-[2px]", style: { background: band } }, /* @__PURE__ */ React.createElement("span", { className: px + " text-[6px] sm:text-[7px] text-slate-950" }, t.n)),
-    /* @__PURE__ */ React.createElement("div", { className: "flex-1 flex flex-col items-center justify-start gap-0 px-[1px] pt-[1px] min-h-0" }, /* @__PURE__ */ React.createElement(Sprite, { name: tileIcon(t), size: 22, className: "tile-icon" }), /* @__PURE__ */ React.createElement("div", { className: "hidden sm:block text-center text-[13px] leading-[0.9] text-slate-200 line-clamp-2 mt-[1px]" }, t.name), price && /* @__PURE__ */ React.createElement("div", { className: "hidden sm:block text-[13px] leading-none text-amber-300" }, price)),
-    owner !== null && /* @__PURE__ */ React.createElement("div", { className: "absolute left-0 right-0 bottom-0 h-[5px]", style: { background: partyAccentOf(G.players[owner]) } }),
-    here.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "absolute inset-x-0 bottom-[5px] flex flex-wrap-reverse justify-center gap-[1px]" }, here.map((p) => /* @__PURE__ */ React.createElement("span", { key: p.id, className: "inline-grid place-items-center border-2 border-white " + (G.current === p.id ? "pawn-active" : ""), style: { width: 20, height: 20, background: partyColorOf(p), boxShadow: "1px 1px 0 #020617" }, title: nm(p) }, /* @__PURE__ */ React.createElement(Sprite, { name: "e_" + p.party, size: 13 }))))
+    /* @__PURE__ */ React.createElement("div", { className: "h-[7px] sm:h-[10px] w-full flex items-center px-[2px]", style: { background: band, height: mob ? 11 : void 0 } }, /* @__PURE__ */ React.createElement("span", { className: px + " keep text-[6px] sm:text-[7px] text-slate-950", style: mob ? { fontSize: 8 } : void 0 }, t.n)),
+    /* @__PURE__ */ React.createElement("div", { className: "flex-1 flex flex-col items-center justify-start gap-0 px-[1px] pt-[1px] min-h-0" }, /* @__PURE__ */ React.createElement(Sprite, { name: tileIcon(t), size: mob ? 28 : 22, className: "tile-icon " + (mob && here.length > 0 ? "opacity-50" : "") }), /* @__PURE__ */ React.createElement("div", { className: "hidden sm:block text-center text-[13px] leading-[0.9] text-slate-200 line-clamp-2 mt-[1px]" }, t.name), price && /* @__PURE__ */ React.createElement("div", { className: "hidden sm:block text-[13px] leading-none text-amber-300" }, price)),
+    owner !== null && /* @__PURE__ */ React.createElement("div", { className: "absolute left-0 right-0 bottom-0 h-[5px]", style: { background: partyAccentOf(G.players[owner]), height: mob ? 7 : void 0 } }),
+    here.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "absolute inset-x-0 flex flex-wrap-reverse justify-center gap-[1px]", style: { bottom: mob ? 7 : 5 } }, here.map((p) => /* @__PURE__ */ React.createElement("span", { key: p.id, className: "inline-grid place-items-center border-2 border-white " + (G.current === p.id ? "pawn-active" : ""), style: { width: pawn, height: pawn, background: partyColorOf(p), boxShadow: "1px 1px 0 #020617" }, title: nm(p) }, /* @__PURE__ */ React.createElement(Sprite, { name: "e_" + p.party, size: pawn === 16 ? 10 : 13 }))))
   );
 }
 function Board(props) {
-  return /* @__PURE__ */ React.createElement("div", { className: "relative mx-auto w-full max-w-[800px] aspect-square" }, /* @__PURE__ */ React.createElement("div", { className: "absolute inset-0 grid gap-0 px-box !p-0 bg-slate-950", style: { gridTemplateColumns: "repeat(8,minmax(0,1fr))", gridTemplateRows: "repeat(8,minmax(0,1fr))" } }, TILES.map((_, i) => /* @__PURE__ */ React.createElement(TileView, { key: i, i, onClick: props.onTile })), /* @__PURE__ */ React.createElement("div", { className: "min-w-0 min-h-0 p-1", style: { gridColumn: "2 / 8", gridRow: "2 / 8" } }, props.children)));
+  return /* @__PURE__ */ React.createElement("div", { className: "board-wrap relative mx-auto w-full max-w-[800px] aspect-square" }, /* @__PURE__ */ React.createElement("div", { className: "absolute inset-0 grid gap-0 px-box !p-0 bg-slate-950", style: { gridTemplateColumns: "repeat(8,minmax(0,1fr))", gridTemplateRows: "repeat(8,minmax(0,1fr))" } }, TILES.map((_, i) => /* @__PURE__ */ React.createElement(TileView, { key: i, i, onClick: props.onTile })), /* @__PURE__ */ React.createElement("div", { className: "min-w-0 min-h-0 p-1", style: { gridColumn: "2 / 8", gridRow: "2 / 8" } }, props.children)));
 }
 function LogView() {
   const ref = useRef(null);
@@ -1977,6 +2012,18 @@ function CardView(props) {
   const blue = def.color === "blue";
   const head = blue ? "#2563eb" : "#dc2626";
   const dim = !!props.issue;
+  if (props.wide)
+    return /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        onClick: props.onClick,
+        disabled: !props.clickable,
+        className: "game-card w-full text-left border-[3px] border-slate-950 flex " + (dim ? "opacity-70" : ""),
+        style: { background: "#f1f5f9", color: "#0f172a", boxShadow: "3px 3px 0 #020617" }
+      },
+      /* @__PURE__ */ React.createElement("div", { className: "w-3 shrink-0", style: { background: head } }),
+      /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-0 p-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-start justify-between gap-2" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: px + " text-[9px] leading-snug", style: { color: head } }, blue ? "AZUL" : "ROJA", def.tag ? ` \xB7 ${def.tag.toUpperCase()}` : ""), /* @__PURE__ */ React.createElement("div", { className: px + " text-[11px] leading-snug mt-1" }, def.name)), /* @__PURE__ */ React.createElement("span", { className: "inline-flex items-center gap-1 bg-slate-950 px-1.5 py-0.5 shrink-0" }, /* @__PURE__ */ React.createElement(Sprite, { name: "coin", size: 14 }), /* @__PURE__ */ React.createElement("span", { className: "text-[22px] leading-none text-amber-300" }, props.cost))), /* @__PURE__ */ React.createElement("div", { className: "text-[19px] leading-[1.1] mt-1.5" }, def.text), def.color === "red" && /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1 text-[18px] text-red-700 mt-1" }, /* @__PURE__ */ React.createElement(Sprite, { name: "flame", size: 14 }), "+", def.scandal, " Esc\xE1ndalo"), props.issue && /* @__PURE__ */ React.createElement("div", { className: "bg-slate-800 text-rose-200 text-[17px] px-1.5 py-0.5 mt-1.5 leading-tight" }, props.issue))
+    );
   return /* @__PURE__ */ React.createElement(
     "button",
     {
@@ -2004,8 +2051,56 @@ function HandPanel(props) {
     return /* @__PURE__ */ React.createElement(CardView, { key: c.uid, def, cost: cardCost(v, def), issue, clickable: canPlay, onClick: () => answer({ t: "card", uid: c.uid }) });
   })));
 }
+function Sheet(props) {
+  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 flex items-end bg-slate-950/70", style: { zIndex: props.z ?? 40 }, onClick: props.onClose }, /* @__PURE__ */ React.createElement("div", { className: "sheet-in px-box w-full max-h-[86dvh] flex flex-col bg-slate-800", style: { borderBottomWidth: 0, paddingBottom: "env(safe-area-inset-bottom)" }, onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-2 px-3 py-2 border-b-[3px] border-slate-950" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[11px] text-amber-300 leading-snug" }, props.title), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[10px] !py-2 shrink-0", onClick: props.onClose }, "Cerrar")), /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-h-0 overflow-y-auto overscroll-contain p-3" }, props.children), props.footer && /* @__PURE__ */ React.createElement("div", { className: "p-3 border-t-[3px] border-slate-950 bg-slate-900" }, props.footer)));
+}
+function PlayerChip(props) {
+  const p = props.p;
+  const d = PARTIES[p.party];
+  const lim = limitOf(p);
+  const hot = p.scandal >= lim - 1;
+  return /* @__PURE__ */ React.createElement("button", { onClick: props.onClick, className: "px-box !shadow-none text-left p-1.5 min-w-0 " + (G.current === p.id ? "ring-gold" : ""), style: { borderTop: `6px solid ${d.color === "#1e293b" ? "#94a3b8" : d.color}` } }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1 min-w-0" }, /* @__PURE__ */ React.createElement(Emblem, { party: p.party, size: 14, box: true }), G.governor === p.id && /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 16, title: "Gobernante" }), p.inTribunal && /* @__PURE__ */ React.createElement(Sprite, { name: "t_tribunal", size: 16, title: "En el Tribunal" }), /* @__PURE__ */ React.createElement("span", { className: "text-[17px] leading-none truncate", style: { color: d.accent } }, p.isBot ? d.short : p.name)), /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-1 mt-1 text-[19px] leading-none" }, /* @__PURE__ */ React.createElement("span", { className: "inline-flex items-center gap-0.5" }, /* @__PURE__ */ React.createElement(Sprite, { name: "coin", size: 13 }), p.money), /* @__PURE__ */ React.createElement("span", { className: "inline-flex items-center gap-0.5" }, /* @__PURE__ */ React.createElement(Sprite, { name: "vote", size: 13 }), p.votes, p.tempVotes ? `+${p.tempVotes}` : ""), /* @__PURE__ */ React.createElement("span", { className: "inline-flex items-center gap-0.5" }, /* @__PURE__ */ React.createElement(Sprite, { name: "card", size: 13 }), p.hand.length), /* @__PURE__ */ React.createElement("span", { className: "inline-flex items-center gap-0.5 " + (hot ? "text-rose-300" : "") }, /* @__PURE__ */ React.createElement(Sprite, { name: "flame", size: 13 }), p.scandal)));
+}
+function MobileCenter() {
+  const cur = G.current >= 0 ? G.players[G.current] : null;
+  const t = cur ? TILES[cur.pos] : null;
+  const owner = cur ? G.owners[cur.pos] : null;
+  const sub = !t ? "" : t.type === "sector" ? owner === null ? `Libre \xB7 $${t.cost}M` : `Due\xF1o: ${PARTIES[G.players[owner].party].short} \xB7 tarifa $${t.fee}M` : t.note ? t.note.slice(0, 44) : "";
+  return /* @__PURE__ */ React.createElement("div", { className: "relative h-full flex flex-col justify-between gap-1 bg-slate-900 border-[3px] border-slate-950 p-2", style: { boxShadow: "inset 0 0 0 2px #1e293b" } }, /* @__PURE__ */ React.createElement("div", { className: "min-w-0" }, cur ? /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5 text-[18px] leading-none" }, /* @__PURE__ */ React.createElement(Emblem, { party: cur.party, size: 14, box: true }), /* @__PURE__ */ React.createElement("span", { style: { color: partyAccentOf(cur) } }, nm(cur)), /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "\xB7 casilla ", cur.pos + 1)) : /* @__PURE__ */ React.createElement("div", { className: "text-[18px] text-slate-400" }, "Elecciones en curso\u2026"), t && /* @__PURE__ */ React.createElement("div", { className: "mt-2 flex items-center gap-2" }, /* @__PURE__ */ React.createElement(Sprite, { name: tileIcon(t), size: 36 }), /* @__PURE__ */ React.createElement("div", { className: "min-w-0" }, /* @__PURE__ */ React.createElement("div", { className: "text-[22px] leading-none" }, t.name), sub && /* @__PURE__ */ React.createElement("div", { className: "text-[17px] leading-tight text-slate-400 mt-1" }, sub)))), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement(Die, { v: G.dice.a, rolling: G.dice.rolling }), !G.dice.single && /* @__PURE__ */ React.createElement(Die, { v: G.dice.b, rolling: G.dice.rolling }), !G.dice.rolling && !G.dice.single && /* @__PURE__ */ React.createElement("span", { className: px + " text-[14px] text-amber-300 ml-1" }, G.dice.a + G.dice.b)), G.banner && /* @__PURE__ */ React.createElement("div", { className: "absolute inset-0 z-20 grid place-items-center bg-slate-950/60 pointer-events-none" }, /* @__PURE__ */ React.createElement("div", { className: "banner-in px-box px-3 py-2 text-center max-w-[94%]", style: { borderColor: "#020617", background: G.banner.tone === "bad" ? "#7f1d1d" : G.banner.tone === "gold" ? "#713f12" : "#1e3a8a" } }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[11px] text-amber-300 mb-1" }, G.banner.title), /* @__PURE__ */ React.createElement("div", { className: "text-[21px] leading-tight text-white" }, G.banner.body))));
+}
+const LOG_TONE = { info: "text-slate-300", good: "text-emerald-300", bad: "text-rose-300", gold: "text-amber-300", turn: "text-sky-300", blue: "text-blue-300", red: "text-red-300" };
+function LogPanel(props) {
+  const last = G.log.slice(-5);
+  return /* @__PURE__ */ React.createElement("div", { className: "px-box mt-2 p-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-1" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[10px] text-amber-300" }, "REGISTRO"), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[9px] !py-1 !bg-slate-600 !text-white", onClick: props.onOpen }, "Ver todo")), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-0.5" }, last.map((l) => /* @__PURE__ */ React.createElement("div", { key: l.id, className: "text-[19px] leading-[1.1] " + (LOG_TONE[l.tone] ?? "text-slate-300") }, l.text))), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-x-3 gap-y-1 mt-2 pt-2 border-t-2 border-slate-950" }, /* @__PURE__ */ React.createElement(DeckStack, { label: "Azul", n: G.decks.blue.length, color: "#2563eb" }), /* @__PURE__ */ React.createElement(DeckStack, { label: "Roja", n: G.decks.red.length, color: "#dc2626" }), /* @__PURE__ */ React.createElement(DeckStack, { label: "Debates", n: G.debateDeck.length, color: "#eab308" }), /* @__PURE__ */ React.createElement(DeckStack, { label: "Crisis", n: G.crisisDeck.length, color: "#7c3aed" })));
+}
+function ActionBar(props) {
+  const pr = PROMPT;
+  const v = props.viewer;
+  const myRoll = !!pr && pr.kind === "roll" && !pr.auto;
+  const myStrat = !!pr && pr.kind === "strategy" && !pr.auto;
+  const cur = G.current >= 0 ? G.players[G.current] : null;
+  const canHand = !!v && !props.hidden;
+  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-x-0 bottom-0 z-30 bg-slate-900 border-t-[3px] border-slate-950 px-2 pt-2 flex gap-2", style: { paddingBottom: "max(8px, env(safe-area-inset-bottom))" } }, /* @__PURE__ */ React.createElement("button", { className: "px-btn shrink-0 min-w-[96px] " + (myStrat ? "pulse-gold" : "!bg-slate-600 !text-white"), disabled: !canHand, onClick: props.onHand }, "Mano", canHand ? ` ${v.hand.length}` : ""), myRoll ? /* @__PURE__ */ React.createElement("button", { className: "px-btn flex-1 !text-[13px] pulse-gold", onClick: () => answer("roll") }, "Lanzar dados") : myStrat ? /* @__PURE__ */ React.createElement("button", { className: "px-btn flex-1", onClick: () => answer({ t: "end" }) }, "Terminar turno (", pr.data?.played ?? 0, "/2)") : /* @__PURE__ */ React.createElement("div", { className: "flex-1 flex items-center text-[20px] leading-tight text-slate-400 px-1" }, cur ? /* @__PURE__ */ React.createElement("span", null, "Turno de ", /* @__PURE__ */ React.createElement("b", { style: { color: partyAccentOf(cur) } }, nm(cur)), cur.isBot ? " (IA)\u2026" : "\u2026") : "Elecciones en curso\u2026"));
+}
+function HandSheet(props) {
+  const v = props.viewer;
+  const pr = PROMPT;
+  const canPlay = !!pr && pr.kind === "strategy" && !pr.auto && pr.who === v.id;
+  return /* @__PURE__ */ React.createElement(
+    Sheet,
+    {
+      title: `MANO \xB7 ${PARTIES[v.party].short.toUpperCase()} \xB7 ${v.hand.length}/${MAX_HAND} \xB7 $${v.money}M`,
+      onClose: props.onClose,
+      footer: canPlay ? /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 text-[19px] leading-tight text-slate-300" }, "Toca una carta para jugarla (", pr.data?.played ?? 0, "/2)."), /* @__PURE__ */ React.createElement("button", { className: "px-btn", onClick: () => answer({ t: "end" }) }, "Terminar turno")) : void 0
+    },
+    v.hand.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "text-slate-400 text-[20px] py-6 text-center" }, "No tienes cartas. Cae en una Casilla de Acci\xF3n para robar.") : /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-3" }, v.hand.map((c) => {
+      const def = CARD[c.key];
+      return /* @__PURE__ */ React.createElement(CardView, { key: c.uid, wide: true, def, cost: cardCost(v, def), issue: cardIssue(v, def), clickable: canPlay, onClick: () => answer({ t: "card", uid: c.uid }) });
+    }))
+  );
+}
 function Overlay(props) {
-  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 grid place-items-center bg-slate-950/75 p-3 overflow-y-auto", style: { zIndex: props.z ?? 50 } }, /* @__PURE__ */ React.createElement("div", { className: "modal-in px-box bg-slate-800 p-4 max-h-[94vh] overflow-y-auto " + (props.wide ? "w-[min(820px,96vw)]" : "w-[min(560px,96vw)]") }, props.children));
+  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 flex items-end sm:items-center justify-center bg-slate-950/75 sm:p-3", style: { zIndex: props.z ?? 50 } }, /* @__PURE__ */ React.createElement("div", { className: "modal-in px-box bg-slate-800 p-4 max-h-[92dvh] sm:max-h-[94vh] overflow-y-auto overscroll-contain w-full " + (props.wide ? "sm:w-[min(820px,96vw)]" : "sm:w-[min(560px,96vw)]"), style: { paddingBottom: "max(16px, env(safe-area-inset-bottom))" } }, props.children));
 }
 function DeciderBadge(props) {
   if (props.who < 0) return null;
@@ -2098,11 +2193,11 @@ function ElectionOverlay() {
   const el = G.election;
   const max = Math.max(8, ...Object.values(el.counts).map((x) => x + 1));
   const rows = [...G.players];
-  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 grid place-items-center bg-slate-950/80 p-3", style: { zIndex: 45 } }, /* @__PURE__ */ React.createElement("div", { className: "modal-in px-box bg-slate-800 p-4 w-[min(760px,96vw)]" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-1" }, /* @__PURE__ */ React.createElement(Sprite, { name: "vote", size: 28 }), /* @__PURE__ */ React.createElement("h2", { className: px + " text-[13px] text-amber-300" }, "ELECCIONES ANUALES \xB7 A\xD1O ", G.round)), /* @__PURE__ */ React.createElement("p", { className: "text-[19px] text-slate-200 leading-tight mb-3 min-h-[44px]" }, el.msg), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2" }, rows.map((p) => {
+  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 flex items-end sm:items-center justify-center bg-slate-950/80 sm:p-3", style: { zIndex: 45 } }, /* @__PURE__ */ React.createElement("div", { className: "modal-in px-box bg-slate-800 p-4 w-full sm:w-[min(760px,96vw)] max-h-[92dvh] overflow-y-auto", style: { paddingBottom: "max(16px, env(safe-area-inset-bottom))" } }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-1" }, /* @__PURE__ */ React.createElement(Sprite, { name: "vote", size: 28 }), /* @__PURE__ */ React.createElement("h2", { className: px + " text-[13px] text-amber-300" }, "ELECCIONES ANUALES \xB7 A\xD1O ", G.round)), /* @__PURE__ */ React.createElement("p", { className: "text-[19px] text-slate-200 leading-tight mb-3 min-h-[44px]" }, el.msg), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2" }, rows.map((p) => {
     const shown = el.shown[p.id] ?? 0;
     const total = el.counts[p.id];
     const winner = el.winner === p.id;
-    return /* @__PURE__ */ React.createElement("div", { key: p.id, className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "w-[150px] flex items-center gap-1.5 text-[17px]", style: { color: partyAccentOf(p) } }, /* @__PURE__ */ React.createElement(Emblem, { party: p.party, size: 16, box: true }), " ", PARTIES[p.party].short, winner && /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 18 })), /* @__PURE__ */ React.createElement("div", { className: "flex-1 h-6 bg-slate-950 border-[3px] border-slate-950 relative" }, /* @__PURE__ */ React.createElement("div", { className: "h-full", style: { width: `${shown / max * 100}%`, background: partyColorOf(p) === "#1e293b" ? "#64748b" : partyColorOf(p), transition: "width .12s steps(4)" } })), /* @__PURE__ */ React.createElement("div", { className: px + " text-[12px] w-12 text-right " + (winner ? "text-amber-300" : "text-white") }, el.stage === "count" || el.stage === "result" ? shown : p.votes));
+    return /* @__PURE__ */ React.createElement("div", { key: p.id, className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "w-[104px] sm:w-[150px] shrink-0 flex items-center gap-1.5 text-[17px]", style: { color: partyAccentOf(p) } }, /* @__PURE__ */ React.createElement(Emblem, { party: p.party, size: 16, box: true }), " ", PARTIES[p.party].short, winner && /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 18 })), /* @__PURE__ */ React.createElement("div", { className: "flex-1 h-6 bg-slate-950 border-[3px] border-slate-950 relative" }, /* @__PURE__ */ React.createElement("div", { className: "h-full", style: { width: `${shown / max * 100}%`, background: partyColorOf(p) === "#1e293b" ? "#64748b" : partyColorOf(p), transition: "width .12s steps(4)" } })), /* @__PURE__ */ React.createElement("div", { className: px + " text-[12px] w-12 text-right " + (winner ? "text-amber-300" : "text-white") }, el.stage === "count" || el.stage === "result" ? shown : p.votes));
   })), el.stage === "lastminute" && /* @__PURE__ */ React.createElement("div", { className: "mt-3 text-[16px] text-slate-400" }, "Los partidos pueden jugar 1 carta de \xDAltima Hora\u2026"), PROMPT && !PROMPT.auto && PROMPT.data?.inElection && /* @__PURE__ */ React.createElement("div", { className: "mt-4 flex items-center justify-between gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-[17px] text-slate-400" }, "A\xF1o ", G.round, ": ", G.round >= G.total ? "fin de la campa\xF1a" : "comienza un nuevo a\xF1o"), /* @__PURE__ */ React.createElement("button", { className: "px-btn", onClick: () => answer("ok") }, G.round >= G.total ? "Ver resultados" : "Siguiente a\xF1o"))));
 }
 function TileModal(props) {
@@ -2183,12 +2278,33 @@ function GameScreen() {
     SPEED = f ? 0.4 : 1;
     BOT_MS = f ? 250 : 650;
   };
+  const [sheet, setSheet] = useState(null);
+  const stratMine = !!pr && pr.kind === "strategy" && !pr.auto;
+  const played = stratMine ? pr.data?.played ?? 0 : -1;
+  useEffect(() => {
+    if (!MOBILE) return;
+    if (stratMine && played < 2) setSheet("hand");
+    else if (!stratMine) setSheet((s) => s === "hand" ? null : s);
+  }, [stratMine, played]);
+  const modals = /* @__PURE__ */ React.createElement(React.Fragment, null, tile !== null && /* @__PURE__ */ React.createElement(TileModal, { i: tile, onClose: () => setTile(null) }), G.election && /* @__PURE__ */ React.createElement(ElectionOverlay, null), pr && pr.show && !pr.data?.inElection && (pr.kind === "choice" || pr.kind === "notice" || pr.kind === "hotseat") && /* @__PURE__ */ React.createElement(ChoiceModal, { key: pr.id, pr }), pr && pr.show && pr.kind === "debateVote" && /* @__PURE__ */ React.createElement(DebateModal, { key: pr.id, pr }), pr && pr.show && pr.kind === "trade" && /* @__PURE__ */ React.createElement(TradeModal, { key: pr.id, pr }), manual && /* @__PURE__ */ React.createElement(Manual, { onClose: () => setManual(false) }), G.over && /* @__PURE__ */ React.createElement(EndScreen, { onMenu: resetGame }));
+  if (MOBILE)
+    return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen px-1.5 pt-1.5 pb-[96px]" }, /* @__PURE__ */ React.createElement("header", { className: "px-box !shadow-none px-2 py-1.5 flex items-center justify-between gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 min-w-0" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 20 }), /* @__PURE__ */ React.createElement("span", { className: px + " text-[11px] text-amber-300 whitespace-nowrap" }, "A\xD1O ", G.round, "/", G.total), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1 text-[18px] text-slate-300 min-w-0 truncate" }, gov ? /* @__PURE__ */ React.createElement("b", { style: { color: partyAccentOf(gov) } }, nm(gov)) : "Vacante")), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[10px] !py-2 !px-3 !bg-slate-600 !text-white shrink-0", onClick: () => setSheet("menu") }, "Men\xFA")), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-1.5 mt-1.5" }, G.players.map((p) => /* @__PURE__ */ React.createElement(PlayerChip, { key: p.id, p, onClick: () => setSheet(p.id) }))), /* @__PURE__ */ React.createElement("div", { className: "mt-1.5" }, /* @__PURE__ */ React.createElement(Board, { onTile: setTile }, /* @__PURE__ */ React.createElement(MobileCenter, null))), /* @__PURE__ */ React.createElement(LogPanel, { onOpen: () => setSheet("log") }), /* @__PURE__ */ React.createElement(ActionBar, { viewer, hidden, onHand: () => setSheet("hand") }), sheet === "hand" && viewer && !hidden && /* @__PURE__ */ React.createElement(HandSheet, { viewer, onClose: () => setSheet(null) }), sheet === "log" && /* @__PURE__ */ React.createElement(Sheet, { title: "REGISTRO", onClose: () => setSheet(null) }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-1" }, G.log.slice(-80).map((l) => /* @__PURE__ */ React.createElement("div", { key: l.id, className: "text-[19px] leading-[1.1] " + (LOG_TONE[l.tone] ?? "text-slate-300") + (l.tone === "turn" ? " border-t border-slate-700 pt-1 mt-1" : "") }, l.text)))), sheet === "menu" && /* @__PURE__ */ React.createElement(Sheet, { title: "MEN\xDA", onClose: () => setSheet(null) }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-3" }, /* @__PURE__ */ React.createElement("button", { className: "px-btn !bg-slate-600 !text-white", onClick: toggleFast }, "Ritmo: ", fast ? "R\xE1pido" : "Normal"), /* @__PURE__ */ React.createElement("button", { className: "px-btn", onClick: () => {
+      setSheet(null);
+      setManual(true);
+    } }, "Manual y reglas"), /* @__PURE__ */ React.createElement("button", { className: "px-btn !bg-rose-700 !text-white", onClick: () => {
+      if (window.confirm("\xBFAbandonar la partida actual?")) resetGame();
+    } }, "Salir de la partida"))), typeof sheet === "number" && G.players[sheet] && /* @__PURE__ */ React.createElement(Sheet, { title: "PARTIDO", onClose: () => setSheet(null) }, /* @__PURE__ */ React.createElement(PlayerCard, { p: G.players[sheet] })), modals);
   return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen p-2 sm:p-4" }, /* @__PURE__ */ React.createElement("header", { className: "max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-2 px-box px-3 py-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 26 }), /* @__PURE__ */ React.createElement("h1", { className: px + " text-[12px] sm:text-[15px] text-amber-400 title-glow" }, "CAMPA\xD1A Y PODER")), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3 text-[19px]" }, /* @__PURE__ */ React.createElement("span", { className: px + " text-[10px] text-amber-300" }, "A\xD1O ", G.round, "/", G.total), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1 text-slate-300" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 16 }), gov ? /* @__PURE__ */ React.createElement("b", { style: { color: partyAccentOf(gov) } }, nm(gov)) : "Vacante")), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[9px] !py-2 !bg-slate-600 !text-white", onClick: toggleFast }, "Ritmo: ", fast ? "R\xE1pido" : "Normal"), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[9px] !py-2", onClick: () => setManual(true) }, "Manual y reglas"), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[9px] !py-2 !bg-rose-700 !text-white", onClick: () => {
     if (window.confirm("\xBFAbandonar la partida actual?")) resetGame();
-  } }, "Salir"))), /* @__PURE__ */ React.createElement("div", { className: "max-w-[1280px] mx-auto mt-3 flex flex-col xl:flex-row gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-0" }, /* @__PURE__ */ React.createElement(Board, { onTile: setTile }, /* @__PURE__ */ React.createElement(CenterPanel, null)), /* @__PURE__ */ React.createElement(HandPanel, { viewer, hidden })), /* @__PURE__ */ React.createElement("aside", { className: "xl:w-[330px] flex flex-col gap-3" }, G.players.map((p) => /* @__PURE__ */ React.createElement(PlayerCard, { key: p.id, p })))), tile !== null && /* @__PURE__ */ React.createElement(TileModal, { i: tile, onClose: () => setTile(null) }), G.election && /* @__PURE__ */ React.createElement(ElectionOverlay, null), pr && pr.show && !pr.data?.inElection && (pr.kind === "choice" || pr.kind === "notice" || pr.kind === "hotseat") && /* @__PURE__ */ React.createElement(ChoiceModal, { key: pr.id, pr }), pr && pr.show && pr.kind === "debateVote" && /* @__PURE__ */ React.createElement(DebateModal, { key: pr.id, pr }), pr && pr.show && pr.kind === "trade" && /* @__PURE__ */ React.createElement(TradeModal, { key: pr.id, pr }), manual && /* @__PURE__ */ React.createElement(Manual, { onClose: () => setManual(false) }), G.over && /* @__PURE__ */ React.createElement(EndScreen, { onMenu: resetGame }));
+  } }, "Salir"))), /* @__PURE__ */ React.createElement("div", { className: "max-w-[1280px] mx-auto mt-3 flex flex-col xl:flex-row gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-0" }, /* @__PURE__ */ React.createElement(Board, { onTile: setTile }, /* @__PURE__ */ React.createElement(CenterPanel, null)), /* @__PURE__ */ React.createElement(HandPanel, { viewer, hidden })), /* @__PURE__ */ React.createElement("aside", { className: "xl:w-[330px] flex flex-col gap-3" }, G.players.map((p) => /* @__PURE__ */ React.createElement(PlayerCard, { key: p.id, p })))), modals);
 }
 function App() {
   useVersion();
+  const mobile = useIsMobile();
+  MOBILE = mobile;
+  useEffect(() => {
+    document.body.classList.toggle("mob", mobile);
+  }, [mobile]);
   return G ? /* @__PURE__ */ React.createElement(GameScreen, null) : /* @__PURE__ */ React.createElement(Setup, null);
 }
 ReactDOM.createRoot(document.getElementById("root")).render(/* @__PURE__ */ React.createElement(App, null));
