@@ -90,7 +90,7 @@ const PARTIES: Record<PartyId, PartyDef> = {
     ideology: 6,
     startMoney: 10,
     passive: ["Una vez por ronda, al jugar una carta Roja, puede activar el modo Sigilo: oculta su identidad en el log y recibe -1 Escándalo (mínimo 1)."],
-    weak: ["Pierde -1 Voto al final de cada ronda si no gana la presidencia."],
+    weak: ["Pierde -1 Voto en cada elección general si no gana la presidencia."],
     slogan: "Lo que funciona, funciona.",
   },
 };
@@ -228,7 +228,7 @@ const CARD_LIST: CardDef[] = [
   // ---- Rojas · Corrupción
   { key: "desvio", color: "red", name: "Desvío de Fondos", cost: 0, scandal: 2, target: "none", text: "+$5M y +2 Escándalo. Requiere ser Gobernante o tener 2 sectores." },
   { key: "granja", color: "red", name: "Granja de Bots y Fake News", cost: 1, scandal: 1, target: "rival", text: "-3 Votos a un rival; +1 Escándalo." },
-  { key: "compra", color: "red", name: "Compra de Votos", cost: 3, scandal: 2, target: "none", text: "+5 Votos temporales solo para el conteo de las elecciones de esta ronda; +2 Escándalo." },
+  { key: "compra", color: "red", name: "Compra de Votos", cost: 3, scandal: 2, target: "none", text: "+5 Votos temporales solo para el conteo de las próximas elecciones; +2 Escándalo." },
   { key: "soborno", color: "red", name: "Soborno a Medios", cost: 2, scandal: 1, target: "none", text: "Inmunidad a perder votos durante esta ronda; +1 Escándalo." },
   { key: "espionaje", color: "red", name: "Espionaje Político", cost: 1, scandal: 1, target: "rival", text: "Roba 1 carta al azar de la mano de un rival; +1 Escándalo." },
   { key: "chivo", color: "red", name: "Chivo Expiatorio", cost: 2, scandal: 1, target: "rival", text: "Transfiere hasta 2 de tus fichas de Escándalo a un rival y luego suma +1 Escándalo." },

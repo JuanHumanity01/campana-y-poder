@@ -547,6 +547,17 @@ function HandPanel(props: { viewer: Player | null; hidden: boolean }) {
   );
 }
 
+/** Indicador de cuándo son las próximas elecciones generales. */
+function ElectionTag() {
+  const ne = nextElectionYear();
+  return (
+    <span className="keep inline-flex items-center gap-1 text-slate-300 whitespace-nowrap" style={{ fontSize: 16, lineHeight: 1 }} title="Elecciones generales cada 4 años">
+      <Sprite name="vote" size={14} />
+      {ne === null ? "Último período" : ne === G.round ? "Elec. este año" : `Elec. Año ${ne}`}
+    </span>
+  );
+}
+
 // ---------------------------------------------------------------- ficha de casilla ------
 /** Ventana flotante al detenerse una ficha: nombre, sector e historia breve de la casilla. */
 function LandingCard() {
@@ -1027,7 +1038,7 @@ function ElectionOverlay() {
       <div className="modal-in px-box bg-slate-800 p-4 w-full sm:w-[min(760px,96vw)] max-h-[92dvh] overflow-y-auto" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
         <div className="flex items-center gap-2 mb-1">
           <Sprite name="vote" size={28} />
-          <h2 className={px + " text-[13px] text-amber-300"}>ELECCIONES ANUALES · AÑO {G.round}</h2>
+          <h2 className={px + " text-[13px] text-amber-300"}>ELECCIONES GENERALES · AÑO {G.round}</h2>
         </div>
         <p className="text-[19px] text-slate-200 leading-tight mb-3 min-h-[44px]">{el.msg}</p>
         <div className="flex flex-col gap-2">
@@ -1052,7 +1063,7 @@ function ElectionOverlay() {
         {el.stage === "lastminute" && <div className="mt-3 text-[16px] text-slate-400">Los partidos pueden jugar 1 carta de Última Hora…</div>}
         {PROMPT && !PROMPT.auto && PROMPT.data?.inElection && (
           <div className="mt-4 flex items-center justify-between gap-3">
-            <span className="text-[17px] text-slate-400">Año {G.round}: {G.round >= G.total ? "fin de la campaña" : "comienza un nuevo año"}</span>
+            <span className="text-[17px] text-slate-400">Año {G.round}: {G.round >= G.total ? "fin de la campaña" : "comienza un nuevo período de gobierno"}</span>
             <button className="px-btn" onClick={() => answer("ok")}>{G.round >= G.total ? "Ver resultados" : "Siguiente año"}</button>
           </div>
         )}
@@ -1110,11 +1121,11 @@ function Manual(props: { onClose: () => void }) {
       </div>
       <div className="text-[19px] leading-tight text-slate-200 manual">
         <H>OBJETIVO</H>
-        <p>Gobierna la mayor cantidad de años. Al terminar la última ronda gana quien tenga más <b>Años Gobernados</b>. Desempates: menor Escándalo actual y luego más Votos.</p>
+        <p>Gobierna la mayor cantidad de años. Cada ronda es un <b>año</b> y las <b>elecciones generales son cada 4 años</b> (la partida dura 8, 12 o 16 años: 2, 3 o 4 períodos de gobierno). Al terminar el último año gana quien tenga más <b>Años Gobernados</b>. Desempates: menor Escándalo actual y luego más Votos.</p>
         <H>RECURSOS</H>
         <ul className="list-disc pl-5">
           <Li><b>Presupuesto ($M)</b>: inicio $10M (según partido).</Li>
-          <Li><b>Votos</b>: tu popularidad; empiezas con 5. Deciden las elecciones. Nunca bajan de 0.</Li>
+          <Li><b>Votos</b>: tu popularidad; empiezas con 5. Deciden las elecciones generales. Nunca bajan de 0.</Li>
           <Li><b>Escándalo</b>: límite 5 fichas (6 para Orden y Tradición). Al alcanzarlo vas al Tribunal.</Li>
           <Li><b>Mano</b>: 2 cartas Azules y 2 Rojas al inicio, máximo 6. Con la mano llena, la carta robada se descarta.</Li>
         </ul>
@@ -1124,15 +1135,16 @@ function Manual(props: { onClose: () => void }) {
           <Li>Se resuelve la casilla (compra, debate, carta, crisis…).</Li>
           <Li><b>Fase de Estrategia</b>: haz clic en hasta 2 cartas de tu mano para jugarlas (las que necesitan objetivo te piden elegir rival). Luego pulsa <b>Terminar turno</b>.</Li>
         </ol>
-        <p className="mt-1">Cuando todos jugaron su turno termina el Año y se celebran las <b>Elecciones</b>.</p>
-        <H>ELECCIONES ANUALES (FIN DE RONDA)</H>
+        <p className="mt-1">Cuando todos jugaron su turno termina el <b>Año</b>: el Gobernante suma +1 Año Gobernado y sufre el desgaste del poder. Cada 4 años (cierre de los Años 4, 8, 12…) se celebran las <b>Elecciones generales</b>.</p>
+        <H>CIERRE DE AÑO Y ELECCIONES GENERALES (CADA 4 AÑOS)</H>
+        <p><b>Cada año (al terminar la ronda):</b> el Gobernante suma <b>+1 Año Gobernado</b> y pierde 2 Votos por <b>desgaste del poder</b> (3 si es Frente Popular Unido). Si la Banda Presidencial está vacante, nadie suma años.</p>
+        <p className="mt-1"><b>Cada 4 años (Años 4, 8, 12…, salvo al final de la partida)</b> hay elecciones generales:</p>
         <ol className="list-decimal pl-5">
-          <Li><b>Desgaste</b>: el Gobernante pierde 2 Votos (3 si es Frente Popular Unido).</Li>
           <Li><b>Última Hora</b>: cada partido puede jugar 1 carta de su mano antes del conteo (Compra de Votos aporta aquí sus +5 temporales).</Li>
           <Li><b>Conteo</b>: gana quien tenga más votos (más los temporales). Desempate: menor Escándalo, más Votos, más Presupuesto.</Li>
-          <Li>El ganador recibe la <b>Banda Presidencial</b> y +1 <b>Año Gobernado</b>. Maquinaria Pragmática pierde -1 Voto si no gana.</Li>
+          <Li>El ganador recibe la <b>Banda Presidencial</b> y gobierna los 4 años siguientes. Maquinaria Pragmática pierde -1 Voto en cada elección que no gana.</Li>
         </ol>
-        <p className="mt-1">Al iniciar el Año 1 un dado reparte la Banda Presidencial. Al iniciar cada año, cada Monopolio da +1 Voto a su dueño.</p>
+        <p className="mt-1">Al iniciar el Año 1 un dado reparte la Banda Presidencial (gobierna el primer período). Al iniciar cada año, cada Monopolio da +1 Voto a su dueño. Si el Gobernante va al Tribunal, pierde la Banda y queda vacante hasta las próximas elecciones.</p>
         <H>CASILLAS DEL TABLERO</H>
         <ul className="list-disc pl-5">
           <Li><b>Palacio de Gobierno (Salida)</b>: al pasar o caer cobras $3M ($4M si eres Gobernante).</Li>
@@ -1170,6 +1182,7 @@ function Manual(props: { onClose: () => void }) {
           <Li>Modo Sigilo: reduce en 1 el Escándalo que suma esa carta (mínimo 1) y oculta quién la jugó en el log.</Li>
           <Li>Soborno a Medios protege de toda pérdida de votos hasta el final de la ronda (incluido el desgaste anual).</Li>
           <Li>Con 2 jugadores un debate no tiene votantes: la Opinión Pública (3 votos al azar ponderados por Votos) decide.</Li>
+          <Li>Los Años Gobernados se suman cada año al Gobernante de turno; las elecciones solo deciden quién gobierna el período siguiente. No hay elecciones al terminar el último año (ya no habría años que repartir).</Li>
           <Li>En el Plebiscito el «Sí» necesita mayoría estricta; el que lo convoca vota «Sí» automáticamente.</Li>
         </ul>
       </div>
@@ -1211,7 +1224,7 @@ function EndScreen(props: { onMenu: () => void }) {
 function Setup() {
   const [mode, setMode] = useState<"solo" | "local">("solo");
   const [count, setCount] = useState(2);
-  const [years, setYears] = useState(8);
+  const [years, setYears] = useState(12);
   const [parties, setParties] = useState<PartyId[]>(["alianza", "frente", "orden", "verde"]);
   const [names, setNames] = useState<string[]>(["Jugador 1", "Jugador 2", "Jugador 3", "Jugador 4"]);
   const [info, setInfo] = useState<PartyId>("alianza");
@@ -1292,10 +1305,10 @@ function Setup() {
             <div className="px-box p-3">
               <div className={px + " text-[10px] text-amber-300 mb-2"}>DURACIÓN DE LA PARTIDA</div>
               <div className="flex gap-2 items-center">
-                {[6, 8, 10].map((y) => (
+                {[8, 12, 16].map((y) => (
                   <button key={y} className={"px-btn " + (years === y ? "" : "!bg-slate-600 !text-white")} onClick={() => setYears(y)}>{y} Años</button>
                 ))}
-                <span className="text-[16px] text-slate-400">rondas · por defecto 8</span>
+                <span className="text-[16px] text-slate-400">elecciones cada 4 años · {years / 4} períodos de gobierno</span>
               </div>
             </div>
           </div>
@@ -1401,7 +1414,10 @@ function GameScreen() {
         <header className="px-box !shadow-none px-2 py-1.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <Sprite name="crown" size={20} />
-            <span className={px + " text-[11px] text-amber-300 whitespace-nowrap"}>AÑO {G.round}/{G.total}</span>
+            <div className="min-w-0">
+              <div className={px + " text-[11px] text-amber-300 whitespace-nowrap"}>AÑO {G.round}/{G.total}</div>
+              <div className="mt-1"><ElectionTag /></div>
+            </div>
           </div>
           <div className="flex items-center gap-1.5">
             {camBtn}
@@ -1444,6 +1460,7 @@ function GameScreen() {
         </div>
         <div className="flex items-center gap-3 text-[19px]">
           <span className={px + " text-[10px] text-amber-300"}>AÑO {G.round}/{G.total}</span>
+          <ElectionTag />
           <span className="flex items-center gap-1 text-slate-300"><Sprite name="crown" size={16} />{gov ? <b style={{ color: partyAccentOf(gov) }}>{nm(gov)}</b> : "Vacante"}</span>
         </div>
         <div className="flex gap-2">

@@ -10,7 +10,9 @@ let code = files.map((f) => readFileSync(path.join(root, "src", f), "utf8")).joi
 code = `globalThis.React={useState(){},useEffect(){},useRef(){},useMemo(){},useSyncExternalStore(){}};\n` + code + `
 SPEED=0; BOT_MS=0; globalThis.__onEmit=()=>{ if(G) check(); };
 const out={games:0,errors:[],stats:{}};
+let govSeq=[];
 function check(){
+  if(G.governor!==null&&govSeq[govSeq.length-1]!==G.governor)govSeq.push(G.governor);
   for(const p of G.players){
     if(p.votes<0||p.money<0||p.scandal<0||p.hand.length>MAX_HAND||!Number.isFinite(p.votes)||!Number.isFinite(p.money)) throw new Error("invariante: "+JSON.stringify({id:p.id,v:p.votes,m:p.money,s:p.scandal,h:p.hand.length}));
   }
@@ -18,6 +20,7 @@ function check(){
 globalThis.__onTurn=()=>{ for(const p of G.players){ if(p.scandal>=limitOf(p) && !p.inTribunal) throw new Error("escándalo sin tribunal "+nm(p)+" "+p.scandal); } };
 async function one(n,years){
   const parties=shuffle(PARTY_IDS).slice(0,n);
+  govSeq=[];
   startGame({mode:"sim",seats:parties.map((x,i)=>({party:x,name:"J"+i})),years});
   const t0=Date.now();
   while(!G.over){
@@ -28,17 +31,18 @@ async function one(n,years){
   const st=standings();
   out.stats[st[0].party]=(out.stats[st[0].party]||0)+1;
   out.games++;
-  return {rounds:G.round,log:G.log.length,winner:st[0].party,years:st.map(p=>p.years),tribunals:G.log.filter(l=>l.text.startsWith("TRIBUNAL")).length};
+  return {rounds:G.round,log:G.log.length,winner:st[0].party,years:st.map(p=>p.years),changes:govSeq.length-1,elections:Math.floor((years-1)/4),tribunals:G.log.filter(l=>l.text.startsWith("TRIBUNAL")).length};
 }
 globalThis.__run=async function(N){
   const res=[];
   for(let i=0;i<N;i++){
-    try{ const t0=Date.now(); res.push(await one(2+(i%3),[6,8,10][i%3])); console.error("juego",i,"ok",Date.now()-t0,"ms"); }
+    try{ const t0=Date.now(); res.push(await one(2+(i%3),[8,12,16][i%3])); console.error("juego",i,"ok",Date.now()-t0,"ms"); }
     catch(e){ out.errors.push(String(e&&e.stack||e)); }
   }
   console.log(JSON.stringify(out));
   console.log("cuota media del campeón:",(res.reduce((s,r)=>s+Math.max(...r.years)/r.years.reduce((a,b)=>a+b,0),0)/res.length).toFixed(2));
   console.log("ejemplo",JSON.stringify(res.slice(0,5)));
+  console.log("cambios de gobierno / elecciones:",(res.reduce((a,r)=>a+r.changes,0)/res.reduce((a,r)=>a+r.elections,0)).toFixed(2),"(1 = siempre cambia; 0 = nunca)");
   console.log("tribunales por partida (prom):",(res.reduce((s,r)=>s+r.tribunals,0)/res.length).toFixed(2));
   process.exit(out.errors.length?1:0);
 };

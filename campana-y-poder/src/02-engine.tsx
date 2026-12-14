@@ -370,14 +370,22 @@ function resetGame() {
 }
 
 // ---------------------------------------------------------------- bucle principal ------
+/** Años de cada período de gobierno: hay elecciones generales cada TERM_YEARS años. */
+const TERM_YEARS = 4;
+/** Año (de cierre) de las próximas elecciones, o null si ya no habrá más. */
+function nextElectionYear(): number | null {
+  const y = Math.ceil(G.round / TERM_YEARS) * TERM_YEARS;
+  return y < G.total ? y : null;
+}
 async function runGame() {
   log("Comienza la campaña. ¡Que gane el mejor gobernante!", "gold");
   await chooseFirstGovernor();
   while (G.round <= G.total) {
     await startOfYear();
     for (let i = 0; i < G.players.length; i++) await playTurn(G.players[i]);
-    await holdElections();
+    await endOfYear();
     if (G.round >= G.total) break;
+    if (G.round % TERM_YEARS === 0) await holdElections(); // elecciones generales cada 4 años
     G.round++;
   }
   G.over = true;
@@ -409,7 +417,30 @@ async function startOfYear() {
     const m = countMonopolies(p.id);
     if (m > 0) fx(p, { v: m }, { label: `${nm(p)} (Monopolio de sectores)` });
   }
-  await announce(`AÑO ${G.round} / ${G.total}`, G.governor !== null ? `Gobierna ${PARTIES[P(G.governor).party].name}` : "La Banda Presidencial está vacante", "gold", 1100);
+  const ne = nextElectionYear();
+  const sub = ne === null ? "último período de gobierno" : ne === G.round ? "elecciones al cierre de este año" : `elecciones al cierre del Año ${ne}`;
+  await announce(`AÑO ${G.round} / ${G.total}`, `${G.governor !== null ? `Gobierna ${PARTIES[P(G.governor).party].name}` : "La Banda Presidencial está vacante"} · ${sub}`, "gold", 1300);
+}
+
+/** Cierre de cada año: el Gobernante suma 1 Año Gobernado y sufre el desgaste del poder. */
+async function endOfYear() {
+  G.current = -1;
+  const g = G.governor !== null ? P(G.governor) : null;
+  let body: string;
+  if (g) {
+    const wear = g.party === "frente" ? 3 : 2;
+    g.years += 1;
+    const before = g.votes;
+    fx(g, { v: -wear }, { label: `${nm(g)} (desgaste del poder)` });
+    const lost = before - g.votes;
+    body = `${PARTIES[g.party].name} suma +1 Año Gobernado (${g.years})${lost > 0 ? ` y pierde ${lost} Votos por desgaste` : ""}.`;
+    log(`FIN DEL AÑO ${G.round}: ${nm(g)} gobernó el año (+1 Año Gobernado, total ${g.years}).`, "gold");
+  } else {
+    body = "La Banda Presidencial sigue vacante: nadie suma Años Gobernados.";
+    log(`FIN DEL AÑO ${G.round}: la Banda Presidencial está vacante, nadie suma Años Gobernados.`, "gold");
+  }
+  emit();
+  await announce(`FIN DEL AÑO ${G.round}`, body, "gold", 1600);
 }
 
 // ---------------------------------------------------------------- turnos ---------------
@@ -867,7 +898,7 @@ async function applyCard(key: string, c: CardCtx) {
       break;
     case "compra":
       p.tempVotes += 5;
-      if (!c.hidden) log(`${nm(p)} acumula +5 Votos temporales para el conteo de esta ronda.`, "bad");
+      if (!c.hidden) log(`${nm(p)} acumula +5 Votos temporales para el conteo de las próximas elecciones.`, "bad");
       break;
     case "soborno":
       p.immuneRound = G.round;
@@ -1251,14 +1282,9 @@ async function holdElections() {
   G.election = el;
   emit();
   await sleep(400);
-  // 1. Desgaste del poder
-  if (G.governor !== null) {
-    const g = P(G.governor);
-    const wear = g.party === "frente" ? 3 : 2;
-    el.msg = `Desgaste del poder: ${PARTIES[g.party].name} (Gobernante) pierde ${wear} Votos.`;
-    emit();
-    fx(g, { v: -wear }, { label: `${nm(g)} (desgaste anual)` });
-  } else el.msg = "No hay Gobernante: sin desgaste.";
+  // 1. Fin del período
+  el.msg = `Fin del período de gobierno (Años ${G.round - TERM_YEARS + 1} a ${G.round}): el país va a las urnas.`;
+  log(`——— ELECCIONES GENERALES (Año ${G.round}) ———`, "gold");
   emit();
   await sleep(1100);
   // 2. Última Hora
@@ -1306,11 +1332,10 @@ async function holdElections() {
   const ranking = [...G.players].sort((a, b) => el.counts[b.id] - el.counts[a.id] || a.scandal - b.scandal || b.votes - a.votes || b.money - a.money || a.id - b.id);
   const win = ranking[0];
   G.governor = win.id;
-  win.years += 1;
   el.winner = win.id;
   el.stage = "result";
-  el.msg = `${PARTIES[win.party].name} gana las elecciones del Año ${G.round} con ${el.counts[win.id]} votos y recibe la Banda Presidencial (+1 Año Gobernado).`;
-  log(`ELECCIONES: ${nm(win)} gana con ${el.counts[win.id]} votos. +1 Año Gobernado (${win.years}).`, "gold");
+  el.msg = `${PARTIES[win.party].name} gana las elecciones con ${el.counts[win.id]} votos y recibe la Banda Presidencial: gobernará los Años ${G.round + 1} a ${Math.min(G.total, G.round + TERM_YEARS)}.`;
+  log(`ELECCIONES: ${nm(win)} gana con ${el.counts[win.id]} votos y gobernará el próximo período.`, "gold");
   for (const p of G.players) {
     p.tempVotes = 0;
     if (p.party === "maquinaria" && p.id !== win.id) fx(p, { v: -1 }, { label: `${nm(p)} (no gana la presidencia)` });
