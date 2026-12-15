@@ -470,16 +470,37 @@ async function playTurn(p: Player) {
     emit();
   }
   if (!skipMove) {
-    await ask({ kind: "roll", who: p.id }, () => "roll");
-    const steps = await rollDice();
-    log(`${nm(p)} lanza los dados: ${G.dice.a} + ${G.dice.b} = ${steps}.`);
-    await movePlayer(p, steps);
-    await landOn(p);
+    // Dobles: hasta 2 tiradas extra; el tercer doble seguido no mueve, suma 1 Escándalo y termina el turno.
+    let doubles = 0;
+    for (;;) {
+      await ask({ kind: "roll", who: p.id }, () => "roll");
+      const steps = await rollDice();
+      const dbl = G.dice.a === G.dice.b;
+      log(`${nm(p)} lanza los dados: ${G.dice.a} + ${G.dice.b} = ${steps}${dbl ? " (¡DOBLE!)" : ""}.`);
+      if (dbl) doubles++;
+      if (dbl && doubles >= MAX_DOUBLES + 1) {
+        log(`${nm(p)} saca ${doubles} dobles seguidos: no se mueve, suma 1 Escándalo y pierde el resto del turno.`, "bad");
+        await announce("TRES DOBLES SEGUIDOS", `${PARTIES[p.party].name} no se mueve y suma +1 Escándalo. Pasa el turno`, "bad", 1500);
+        fx(p, { s: 1 }, { label: `${nm(p)} (tres dobles seguidos)` });
+        await checkTribunals();
+        emit();
+        return;
+      }
+      await movePlayer(p, steps);
+      await landOn(p);
+      if (!dbl || p.inTribunal) break;
+      await announce("¡DOBLES!", `${PARTIES[p.party].name} lanza otra vez (${doubles}/${MAX_DOUBLES})`, "gold", 1000);
+    }
   }
   await checkTribunals();
   await strategyPhase(p);
   emit();
 }
+
+/** Tiradas extra por dobles permitidas en un turno (la tercera doble castiga). */
+const MAX_DOUBLES = 2;
+/** Probabilidad (%) de que una tirada de dos dados salga doble. Natural: 16,7%; aquí media-alta. */
+const DOUBLE_CHANCE = 25;
 
 async function rollDice(): Promise<number> {
   G.dice = { a: 1, b: 1, rolling: true };
@@ -490,7 +511,12 @@ async function rollDice(): Promise<number> {
     await sleep(70);
   }
   const a = 1 + rnd(6);
-  const b = 1 + rnd(6);
+  let b: number;
+  if (rnd(100) < DOUBLE_CHANCE) b = a;
+  else {
+    b = 1 + rnd(5); // uniforme entre los 5 valores distintos de a
+    if (b >= a) b++;
+  }
   G.dice = { a, b, rolling: false };
   emit();
   await sleep(350);

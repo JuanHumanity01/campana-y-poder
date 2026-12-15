@@ -31,7 +31,7 @@ async function one(n,years){
   const st=standings();
   out.stats[st[0].party]=(out.stats[st[0].party]||0)+1;
   out.games++;
-  return {rounds:G.round,log:G.log.length,winner:st[0].party,years:st.map(p=>p.years),changes:govSeq.length-1,elections:Math.floor((years-1)/4),tribunals:G.log.filter(l=>l.text.startsWith("TRIBUNAL")).length};
+  return {rounds:G.round,log:G.log.length,winner:st[0].party,years:st.map(p=>p.years),changes:govSeq.length-1,rolls:G.log.filter(l=>l.text.includes("lanza los dados")).length,dobles:G.log.filter(l=>l.text.includes("¡DOBLE!")).length,tres:G.log.filter(l=>l.text.includes("dobles seguidos")).length,elections:Math.floor((years-1)/4),tribunals:G.log.filter(l=>l.text.startsWith("TRIBUNAL")).length};
 }
 globalThis.__run=async function(N){
   const res=[];
@@ -43,6 +43,7 @@ globalThis.__run=async function(N){
   console.log("cuota media del campeón:",(res.reduce((s,r)=>s+Math.max(...r.years)/r.years.reduce((a,b)=>a+b,0),0)/res.length).toFixed(2));
   console.log("ejemplo",JSON.stringify(res.slice(0,5)));
   console.log("cambios de gobierno / elecciones:",(res.reduce((a,r)=>a+r.changes,0)/res.reduce((a,r)=>a+r.elections,0)).toFixed(2),"(1 = siempre cambia; 0 = nunca)");
+  { const r=res.reduce((a,x)=>a+x.rolls,0), d=res.reduce((a,x)=>a+x.dobles,0), t=res.reduce((a,x)=>a+x.tres,0); console.log("dobles:",(100*d/r).toFixed(1)+"% de las tiradas; triples:",t,"en",res.length,"partidas"); }
   console.log("tribunales por partida (prom):",(res.reduce((s,r)=>s+r.tribunals,0)/res.length).toFixed(2));
   process.exit(out.errors.length?1:0);
 };

@@ -54,6 +54,17 @@ function Die(props: { v: number; rolling?: boolean }) {
   );
 }
 
+/** Suma de los dados y aviso de DOBLE (da tirada extra). */
+function DiceSum(props: { cls: string }) {
+  const dbl = G.dice.a === G.dice.b;
+  return (
+    <>
+      <span className={px + " " + props.cls}>{G.dice.a + G.dice.b}</span>
+      {dbl && <span className={px + " keep text-[9px] bg-amber-400 text-slate-950 px-1.5 py-1 border-2 border-slate-950 ml-1 whitespace-nowrap"}>¡DOBLE!</span>}
+    </>
+  );
+}
+
 // ---------------------------------------------------------------- tablero ---------------
 function TileView(props: { i: number; onClick: (i: number) => void }) {
   const { i } = props;
@@ -344,7 +355,7 @@ function CenterPanel() {
         <div className="flex gap-1.5 items-center">
           <Die v={G.dice.a} rolling={G.dice.rolling} />
           {!G.dice.single && <Die v={G.dice.b} rolling={G.dice.rolling} />}
-          {!G.dice.rolling && !G.dice.single && <span className={px + " text-[10px] text-amber-300 ml-1"}>{G.dice.a + G.dice.b}</span>}
+          {!G.dice.rolling && !G.dice.single && <DiceSum cls="text-[10px] text-amber-300 ml-1" />}
         </div>
         <div className="flex-1 min-w-[150px] text-right">
           {myRoll ? (
@@ -611,7 +622,7 @@ function TravelHud(props: { withAction: boolean }) {
       <div className="absolute left-2 bottom-2 z-20 flex items-center gap-1.5 pointer-events-none">
         <Die v={G.dice.a} rolling={G.dice.rolling} />
         {!G.dice.single && <Die v={G.dice.b} rolling={G.dice.rolling} />}
-        {!G.dice.rolling && !G.dice.single && <span className={px + " text-[14px] text-amber-300 ml-1 title-glow"}>{G.dice.a + G.dice.b}</span>}
+        {!G.dice.rolling && !G.dice.single && <DiceSum cls="text-[14px] text-amber-300 ml-1 title-glow" />}
       </div>
       {cur && (
         <div className="absolute right-2 top-2 z-10 flex items-center gap-1.5 bg-slate-900/85 border-2 border-slate-950 px-1.5 py-1 pointer-events-none">
@@ -711,7 +722,7 @@ function MobileCenter() {
       <div className="flex items-center gap-2">
         <Die v={G.dice.a} rolling={G.dice.rolling} />
         {!G.dice.single && <Die v={G.dice.b} rolling={G.dice.rolling} />}
-        {!G.dice.rolling && !G.dice.single && <span className={px + " text-[14px] text-amber-300 ml-1"}>{G.dice.a + G.dice.b}</span>}
+        {!G.dice.rolling && !G.dice.single && <DiceSum cls="text-[14px] text-amber-300 ml-1" />}
       </div>
       {G.banner && (
         <div className="absolute inset-0 z-20 grid place-items-center bg-slate-950/60 pointer-events-none">
@@ -1133,6 +1144,7 @@ function Manual(props: { onClose: () => void }) {
         <ol className="list-decimal pl-5">
           <Li>Pulsa <b>Lanzar dados</b>: tu ficha avanza casilla por casilla en sentido horario.</Li>
           <Li>Se resuelve la casilla (compra, debate, carta, crisis…).</Li>
+          <Li><b>Dobles</b>: si los dos dados salen iguales, al resolver la casilla lanzas otra vez (hasta 2 tiradas extra por turno). Si sacas un <b>tercer doble seguido</b> no te mueves, sumas +1 Escándalo (si llega al límite, vas al Tribunal) y tu turno termina sin fase de Estrategia.</Li>
           <Li><b>Fase de Estrategia</b>: haz clic en hasta 2 cartas de tu mano para jugarlas (las que necesitan objetivo te piden elegir rival). Luego pulsa <b>Terminar turno</b>.</Li>
         </ol>
         <p className="mt-1">Cuando todos jugaron su turno termina el <b>Año</b>: el Gobernante suma +1 Año Gobernado y sufre el desgaste del poder. Cada 4 años (cierre de los Años 4, 8, 12…) se celebran las <b>Elecciones generales</b>.</p>
