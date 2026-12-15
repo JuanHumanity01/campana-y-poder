@@ -179,29 +179,41 @@ const TILES = [
   { n: 3, type: "action", name: "Casilla de Acci\xF3n", note: "Roba 1 carta Azul o 1 carta Roja." },
   { n: 4, type: "sector", name: "Transporte P\xFAblico", group: "marron", cost: 2, fee: 1, votes: 1 },
   { n: 5, type: "debate", name: "Debate Nacional", note: "Debate con otro jugador; los dem\xE1s votan." },
-  { n: 6, type: "sector", name: "Vivienda Social", group: "celeste", cost: 3, fee: 1, votes: 1 },
-  { n: 7, type: "sector", name: "Parques y Urbanismo", group: "celeste", cost: 3, fee: 1, votes: 1 },
-  { n: 8, type: "tribunal", name: "Tribunal y Auditor\xEDa", note: "De visita no pasa nada. Con Esc\xE1ndalo m\xE1ximo vas directo aqu\xED." },
-  { n: 9, type: "sector", name: "Escuelas P\xFAblicas", group: "magenta", cost: 3, fee: 2, votes: 1 },
-  { n: 10, type: "sector", name: "Universidades", group: "magenta", cost: 4, fee: 2, votes: 2 },
-  { n: 11, type: "debate", name: "Debate Nacional", note: "Debate con otro jugador; los dem\xE1s votan." },
-  { n: 12, type: "sector", name: "Hospitales Generales", group: "naranja", cost: 4, fee: 2, votes: 2 },
-  { n: 13, type: "action", name: "Casilla de Acci\xF3n", note: "Roba 1 carta Azul o 1 carta Roja." },
-  { n: 14, type: "sector", name: "Industria Farmac\xE9utica", group: "naranja", cost: 4, fee: 2, votes: 2 },
-  { n: 15, type: "cumbre", name: "Cumbre de Coaliciones", note: "Limpia 1 Esc\xE1ndalo y negocia dinero o cartas con otro jugador." },
-  { n: 16, type: "sector", name: "Prensa y TV", group: "rojo", cost: 5, fee: 2, votes: 2, note: "Su due\xF1o obtiene +1 voto en los Debates que dispute." },
-  { n: 17, type: "sector", name: "Redes y Telecom", group: "rojo", cost: 5, fee: 2, votes: 2 },
-  { n: 18, type: "debate", name: "Debate Nacional", note: "Debate con otro jugador; los dem\xE1s votan." },
-  { n: 19, type: "sector", name: "Red El\xE9ctrica", group: "amarillo", cost: 5, fee: 3, votes: 2 },
-  { n: 20, type: "action", name: "Casilla de Acci\xF3n", note: "Roba 1 carta Azul o 1 carta Roja." },
-  { n: 21, type: "sector", name: "Energ\xEDas Renovables", group: "amarillo", cost: 5, fee: 3, votes: 2 },
-  { n: 22, type: "crisis", name: "Crisis Nacional", note: "El Gobernante actual resuelve una Crisis Nacional." },
-  { n: 23, type: "sector", name: "Polic\xEDa y Orden", group: "verde", cost: 6, fee: 3, votes: 2 },
-  { n: 24, type: "sector", name: "Fuerzas Armadas", group: "verde", cost: 6, fee: 3, votes: 2 },
-  { n: 25, type: "debate", name: "Debate Nacional", note: "Debate con otro jugador; los dem\xE1s votan." },
+  { n: 6, type: "sector", name: "Carreteras y Puentes", group: "marron", cost: 2, fee: 1, votes: 1 },
+  { n: 7, type: "sector", name: "Vivienda Social", group: "celeste", cost: 3, fee: 1, votes: 1 },
+  { n: 8, type: "sector", name: "Parques y Urbanismo", group: "celeste", cost: 3, fee: 1, votes: 1 },
+  { n: 9, type: "action", name: "Casilla de Acci\xF3n", note: "Roba 1 carta Azul o 1 carta Roja." },
+  { n: 10, type: "sector", name: "Escuelas P\xFAblicas", group: "magenta", cost: 3, fee: 2, votes: 1 },
+  { n: 11, type: "tribunal", name: "Tribunal y Auditor\xEDa", note: "De visita no pasa nada. Con Esc\xE1ndalo m\xE1ximo vas directo aqu\xED." },
+  { n: 12, type: "sector", name: "Universidades", group: "magenta", cost: 4, fee: 2, votes: 2 },
+  { n: 13, type: "debate", name: "Debate Nacional", note: "Debate con otro jugador; los dem\xE1s votan." },
+  { n: 14, type: "sector", name: "Hospitales Generales", group: "naranja", cost: 4, fee: 2, votes: 2 },
+  { n: 15, type: "action", name: "Casilla de Acci\xF3n", note: "Roba 1 carta Azul o 1 carta Roja." },
+  { n: 16, type: "sector", name: "Cl\xEDnicas Rurales", group: "naranja", cost: 3, fee: 2, votes: 1 },
+  { n: 17, type: "sector", name: "Industria Farmac\xE9utica", group: "naranja", cost: 4, fee: 2, votes: 2 },
+  { n: 18, type: "action", name: "Casilla de Acci\xF3n", note: "Roba 1 carta Azul o 1 carta Roja." },
+  { n: 19, type: "debate", name: "Debate Nacional", note: "Debate con otro jugador; los dem\xE1s votan." },
+  { n: 20, type: "sector", name: "Radio y Peri\xF3dicos", group: "rojo", cost: 4, fee: 2, votes: 1 },
+  { n: 21, type: "cumbre", name: "Cumbre de Coaliciones", note: "Limpia 1 Esc\xE1ndalo y negocia dinero o cartas con otro jugador." },
+  { n: 22, type: "sector", name: "Prensa y TV", group: "rojo", cost: 5, fee: 2, votes: 2, note: "Su due\xF1o obtiene +1 voto en los Debates que dispute." },
+  { n: 23, type: "sector", name: "Redes y Telecom", group: "rojo", cost: 5, fee: 2, votes: 2 },
+  { n: 24, type: "debate", name: "Debate Nacional", note: "Debate con otro jugador; los dem\xE1s votan." },
+  { n: 25, type: "sector", name: "Red El\xE9ctrica", group: "amarillo", cost: 5, fee: 3, votes: 2 },
   { n: 26, type: "action", name: "Casilla de Acci\xF3n", note: "Roba 1 carta Azul o 1 carta Roja." },
-  { n: 27, type: "sector", name: "Banca Central", group: "azul", cost: 7, fee: 4, votes: 3 },
-  { n: 28, type: "sector", name: "Comercio Exterior", group: "azul", cost: 8, fee: 4, votes: 3 }
+  { n: 27, type: "sector", name: "Energ\xEDas Renovables", group: "amarillo", cost: 5, fee: 3, votes: 2 },
+  { n: 28, type: "sector", name: "Gas y Combustibles", group: "amarillo", cost: 5, fee: 3, votes: 2 },
+  { n: 29, type: "action", name: "Casilla de Acci\xF3n", note: "Roba 1 carta Azul o 1 carta Roja." },
+  { n: 30, type: "sector", name: "Bomberos y Emergencias", group: "verde", cost: 6, fee: 3, votes: 2 },
+  { n: 31, type: "crisis", name: "Crisis Nacional", note: "El Gobernante actual resuelve una Crisis Nacional." },
+  { n: 32, type: "sector", name: "Polic\xEDa y Orden", group: "verde", cost: 6, fee: 3, votes: 2 },
+  { n: 33, type: "sector", name: "Fuerzas Armadas", group: "verde", cost: 6, fee: 3, votes: 2 },
+  { n: 34, type: "debate", name: "Debate Nacional", note: "Debate con otro jugador; los dem\xE1s votan." },
+  { n: 35, type: "action", name: "Casilla de Acci\xF3n", note: "Roba 1 carta Azul o 1 carta Roja." },
+  { n: 36, type: "sector", name: "Bolsa de Valores", group: "azul", cost: 8, fee: 4, votes: 3 },
+  { n: 37, type: "sector", name: "Banca Central", group: "azul", cost: 7, fee: 4, votes: 3 },
+  { n: 38, type: "cumbre", name: "Cumbre de Coaliciones", note: "Limpia 1 Esc\xE1ndalo y negocia dinero o cartas con otro jugador." },
+  { n: 39, type: "sector", name: "Comercio Exterior", group: "azul", cost: 8, fee: 4, votes: 3 },
+  { n: 40, type: "action", name: "Casilla de Acci\xF3n", note: "Roba 1 carta Azul o 1 carta Roja." }
 ];
 const LORE = [
   "Sede hist\xF3rica del poder. Cada campa\xF1a empieza, y cada Gobernante rinde cuentas, bajo sus balcones.",
@@ -209,15 +221,21 @@ const LORE = [
   "Un sobre sellado llega a tu despacho: puede ser un favor pol\xEDtico o un esc\xE1ndalo esperando estallar.",
   "Las guaguas y el metro mueven a la ciudad cada ma\xF1ana. Un retraso se vuelve titular, y el titular, votos perdidos.",
   "Luces, c\xE1maras y un atril. El pa\xEDs entero escucha: una buena frase vale m\xE1s que mil promesas.",
+  "Cada puente inaugurado conecta un pueblo con el pa\xEDs\u2026 y a su gobernante con la pr\xF3xima foto de campa\xF1a.",
   "Los edificios del programa \xABTecho Digno\xBB cambiaron el horizonte de la periferia. Cada llave entregada es un voto agradecido.",
   "El antiguo basurero ahora es parque. Las familias del domingo recuerdan qui\xE9n cort\xF3 la cinta.",
-  "Los jueces no olvidan. Muchos gobernantes cruzaron estas puertas como poderosos y salieron como expedientes.",
+  "Un mensajero espera en la puerta con una carpeta sin sello. Las mejores jugadas empiezan en secreto.",
   "Pupitres, tiza y maestros con vocaci\xF3n. Una inversi\xF3n que rinde frutos en la pr\xF3xima generaci\xF3n de votantes.",
+  "Los jueces no olvidan. Muchos gobernantes cruzaron estas puertas como poderosos y salieron como expedientes.",
   "Aulas donde se forjan los l\xEDderes de ma\xF1ana y los cr\xEDticos de hoy. Aqu\xED nacen casi todas las ideas del pa\xEDs.",
   "El estudio ya est\xE1 lleno. Tu rival afina su discurso y t\xFA tus datos: que gane el mejor argumento.",
   "Pasillos llenos y m\xE9dicos incansables. La salud p\xFAblica es la promesa m\xE1s repetida y la m\xE1s vigilada.",
   "Una llamada a medianoche, un malet\xEDn, una oportunidad. En pol\xEDtica, nada llega gratis.",
+  "Una sola cl\xEDnica en la monta\xF1a cambi\xF3 el voto de toda una comarca. Los m\xE9dicos rurales no salen en televisi\xF3n, pero votan.",
   "Laboratorios que fabrican las medicinas del pa\xEDs. Poderosos aliados\u2026 o poderosos adversarios.",
+  "Los pasillos del Congreso guardan favores y facturas. Hoy te toca cobrar uno\u2026 o pagarlo.",
+  "Segundo canal, otra audiencia. El micr\xF3fono no perdona los titubeos: cada silencio cuenta como un voto menos.",
+  "Voces de la radio de la ma\xF1ana y editoriales que llegan a cada colmado. La opini\xF3n p\xFAblica se cocina aqu\xED a fuego lento.",
   "Caf\xE9, mapas y pactos a media voz. Aqu\xED se negocian coaliciones y se lavan \u2014un poco\u2014 las reputaciones.",
   "El noticiero de las ocho decide qui\xE9n es h\xE9roe y qui\xE9n villano. Su due\xF1o nunca duerme sin mirar las encuestas.",
   "Torres, fibra \xF3ptica y tendencias. Un rumor viaja m\xE1s r\xE1pido que un desmentido.",
@@ -225,21 +243,31 @@ const LORE = [
   "Cuando la luz se va, la paciencia tambi\xE9n. Los apagones han derribado m\xE1s gobiernos que los discursos.",
   "Un mensajero deja un sobre sin remitente. Abrirlo puede cambiarlo todo.",
   "Parques solares y e\xF3licos prometen un futuro limpio\u2026 y una cinta de inauguraci\xF3n muy fotog\xE9nica.",
+  "Un cami\xF3n cisterna detenido paraliza una ciudad. Quien controla el combustible controla los nervios del pa\xEDs.",
+  "Una llamada an\xF3nima, un archivo filtrado, una oportunidad. Aqu\xED la fortuna no avisa.",
+  "Sirenas a medianoche y h\xE9roes sin partido. Cuando el pa\xEDs arde, nadie pregunta por qui\xE9n vot\xF3 el bombero.",
   "Suenan las alarmas del Palacio. Quien lleva la Banda Presidencial debe dar la cara, caiga quien caiga.",
   "Patrullas, cuarteles y la promesa de calles seguras. La mano firme gana votos\u2026 hasta que se pasa de firme.",
   "Desfiles, uniformes y mucho respeto. Un aliado leal al que nadie se atreve a dejar de saludar.",
   "La noche antes del cierre de campa\xF1a, los candidatos se juegan el todo por el todo ante las c\xE1maras.",
   "En el pasillo del Congreso alguien susurra tu nombre. \xBFAliado o trampa?",
+  "Pantallas verdes y rojas que valen m\xE1s que mil discursos. Un rumor puede hundir o salvar una coalici\xF3n en una sola sesi\xF3n.",
   "Aqu\xED se decide el precio del dinero. Sus decisiones se sienten en cada bolsillo del pa\xEDs.",
-  "Puertos, aranceles y contenedores. Quien domina la aduana domina las ganancias de la naci\xF3n."
+  "Segunda ronda de pactos en el sal\xF3n de espejos. Todos sonr\xEDen; nadie dice lo que piensa.",
+  "Puertos, aranceles y contenedores. Quien domina la aduana domina las ganancias de la naci\xF3n.",
+  "\xDAltimo giro antes de volver al Palacio. Quien llega con las cartas correctas llega con ventaja."
 ];
-const BOARD = 28;
-const PRENSA_IDX = 15;
+const SIDE = 10;
+const BOARD = SIDE * 4;
+const GRID = SIDE + 1;
+const TRIBUNAL_IDX = 10;
+const PRENSA_IDX = 21;
 function tileCell(i) {
-  if (i <= 7) return { col: 7 - i, row: 7 };
-  if (i <= 14) return { col: 0, row: 7 - (i - 7) };
-  if (i <= 21) return { col: i - 14, row: 0 };
-  return { col: 7, row: i - 21 };
+  const L = GRID - 1;
+  if (i <= SIDE) return { col: L - i, row: L };
+  if (i <= 2 * SIDE) return { col: 0, row: L - (i - SIDE) };
+  if (i <= 3 * SIDE) return { col: i - 2 * SIDE, row: 0 };
+  return { col: L, row: i - 3 * SIDE };
 }
 const groupIdx = (g) => TILES.map((t, i) => t.group === g ? i : -1).filter((i) => i >= 0);
 const CARD_LIST = [
@@ -268,16 +296,16 @@ const CARD_LIST = [
 ];
 const CARD = Object.fromEntries(CARD_LIST.map((c) => [c.key, c]));
 const DEBATES = [
-  { key: "reforma", title: "Reforma Fiscal", a: { text: "+3 Votos y +$2M al Gobernante.", val: 3.5 }, b: { text: "+3 Votos y +$3M propios.", val: 4.5 } },
-  { key: "energia", title: "Crisis Energ\xE9tica", a: { text: "+3 Votos.", val: 3 }, b: { text: "+2 Votos y -1 Esc\xE1ndalo.", val: 3.2 } },
-  { key: "seguridad", title: "Seguridad vs Privacidad", a: { text: "+2 Votos y robas 1 carta.", val: 3.4 }, b: { text: "+4 Votos.", val: 4 } },
-  { key: "huelga", title: "Huelga en Salud", social: true, a: { text: "+3 Votos y -$2M.", val: 2 }, b: { text: "+3 Votos y -2 Votos al Gobernante.", val: 4 } },
-  { key: "rescate", title: "Rescate Bancario", a: { text: "+$4M y +1 Esc\xE1ndalo.", val: 1.6 }, b: { text: "+4 Votos y -$1M a todos.", val: 3.2 } },
-  { key: "ia", title: "Impuesto a la IA", a: { text: "+3 Votos.", val: 3 }, b: { text: "+2 Votos y robas 2 cartas Azules.", val: 4.2 } },
-  { key: "sustancias", title: "Sustancias Recreativas", social: false, a: { text: "+$4M y +1 Esc\xE1ndalo.", val: 1.4 }, b: { text: "+3 Votos y -1 Esc\xE1ndalo.", val: 3.8 } },
-  { key: "migratoria", title: "Crisis Migratoria", social: true, a: { text: "+2 Votos y +$2M.", val: 3 }, b: { text: "+3 Votos.", val: 3 } },
-  { key: "semana4", title: "Semana de 4 D\xEDas", social: true, a: { text: "+4 Votos y -$1M.", val: 3.5 }, b: { text: "+2 Votos y +$3M.", val: 3.5 } },
-  { key: "soberania", title: "Soberan\xEDa Digital", a: { text: "+2 Votos y el rival descarta 1 Roja.", val: 3.2 }, b: { text: "+3 Votos y robas 1 Roja.", val: 3.4 } }
+  { key: "reforma", title: "Reforma Fiscal", a: { name: "Impuestos a las grandes fortunas", stance: "Subir los impuestos a las grandes fortunas para financiar al Estado.", text: "+3 Votos y +$2M al Gobernante.", val: 3.5 }, b: { name: "Menos impuestos, m\xE1s inversi\xF3n", stance: "Bajar los impuestos para atraer inversi\xF3n y generar empleo.", text: "+3 Votos y +$3M propios.", val: 4.5 } },
+  { key: "energia", title: "Crisis Energ\xE9tica", a: { name: "Energ\xEDa barata para todos", stance: "Subsidiar la energ\xEDa para mantener bajas las facturas de las familias.", text: "+3 Votos.", val: 3 }, b: { name: "Apuesta por renovables", stance: "Invertir en energ\xEDas limpias y reformar la red, aunque cueste a corto plazo.", text: "+2 Votos y -1 Esc\xE1ndalo.", val: 3.2 } },
+  { key: "seguridad", title: "Seguridad vs Privacidad", a: { name: "Defender la privacidad", stance: "Poner l\xEDmites legales a la vigilancia y proteger los datos de los ciudadanos.", text: "+2 Votos y robas 1 carta.", val: 3.4 }, b: { name: "M\xE1s vigilancia, m\xE1s seguridad", stance: "Ampliar c\xE1maras y controles para reducir el crimen.", text: "+4 Votos.", val: 4 } },
+  { key: "huelga", title: "Huelga en Salud", social: true, a: { name: "Exigir volver al trabajo", stance: "Rechazar la huelga y priorizar que el servicio de salud no se detenga.", text: "+3 Votos y -$2M.", val: 2 }, b: { name: "Negociar con el sindicato", stance: "Apoyar a los huelguistas y escuchar sus reclamos salariales.", text: "+3 Votos y -2 Votos al Gobernante.", val: 4 } },
+  { key: "rescate", title: "Rescate Bancario", a: { name: "Rescatar a los bancos", stance: "Usar fondos p\xFAblicos para evitar la ca\xEDda de la banca.", text: "+$4M y +1 Esc\xE1ndalo.", val: 1.6 }, b: { name: "Que cada banco asuma sus p\xE9rdidas", stance: "No rescatar; proteger solo a los peque\xF1os ahorristas.", text: "+4 Votos y -$1M a todos.", val: 3.2 } },
+  { key: "ia", title: "Impuesto a la IA", a: { name: "Gravar a las empresas de IA", stance: "Cobrar un impuesto fuerte a la IA para financiar la reconversi\xF3n laboral.", text: "+3 Votos.", val: 3 }, b: { name: "Impuesto suave con incentivos", stance: "Gravar poco y premiar a quien invierta en empleo local y tecnolog\xEDa.", text: "+2 Votos y robas 2 cartas Azules.", val: 4.2 } },
+  { key: "sustancias", title: "Sustancias Recreativas", social: false, a: { name: "Legalizar y regular", stance: "Abrir un mercado legal y gravado, con control del Estado.", text: "+$4M y +1 Esc\xE1ndalo.", val: 1.4 }, b: { name: "Tratarlo como salud p\xFAblica", stance: "Despenalizar el consumo y destinar recursos a prevenci\xF3n y tratamiento.", text: "+3 Votos y -1 Esc\xE1ndalo.", val: 3.8 } },
+  { key: "migratoria", title: "Crisis Migratoria", social: true, a: { name: "Reforzar las fronteras", stance: "Controles m\xE1s estrictos y deportaciones \xE1giles.", text: "+2 Votos y +$2M.", val: 3 }, b: { name: "Regularizar e integrar", stance: "Dar estatus legal a los migrantes e integrarlos al mercado laboral.", text: "+3 Votos.", val: 3 } },
+  { key: "semana4", title: "Semana de 4 D\xEDas", social: true, a: { name: "Semana de 4 d\xEDas ya", stance: "Reducir la jornada ahora, sin recortar salarios.", text: "+4 Votos y -$1M.", val: 3.5 }, b: { name: "Prueba gradual", stance: "Empezar con un plan piloto e incentivos para las empresas.", text: "+2 Votos y +$3M.", val: 3.5 } },
+  { key: "soberania", title: "Soberan\xEDa Digital", a: { name: "Datos nacionales", stance: "Exigir servidores locales y control estatal de los datos.", text: "+2 Votos y el rival descarta 1 Roja.", val: 3.2 }, b: { name: "Apertura digital", stance: "Aliarse con las grandes tecnol\xF3gicas para modernizar m\xE1s r\xE1pido.", text: "+3 Votos y robas 1 Roja.", val: 3.4 } }
 ];
 const CRISES = [
   { key: "gabinete", title: "Corrupci\xF3n en Gabinete", a: { text: "-3 Votos y -1 Esc\xE1ndalo.", val: -2.2 }, b: { text: "+$2M y +2 Esc\xE1ndalo.", val: -1.2 } },
@@ -805,7 +833,7 @@ function createGame(cfg) {
   const seats = cfg.seats.map((s) => ({ ...s, bot: cfg.mode === "sim" }));
   if (cfg.mode === "solo") {
     const used = new Set(cfg.seats.map((s) => s.party));
-    shuffle(PARTY_IDS.filter((x) => !used.has(x))).slice(0, 3).forEach((pt, i) => seats.push({ party: pt, name: `IA ${i + 1}`, bot: true }));
+    shuffle(PARTY_IDS.filter((x) => !used.has(x))).slice(0, cfg.bots ?? 3).forEach((pt, i) => seats.push({ party: pt, name: `IA ${i + 1}`, bot: true }));
   }
   const g = {
     mode: cfg.mode,
@@ -1107,7 +1135,7 @@ async function checkTribunals() {
 async function sendToTribunal(p) {
   p.inTribunal = true;
   p.jailedTurn = G.turnId;
-  p.pos = 7;
+  p.pos = TRIBUNAL_IDX;
   const half = Math.floor(p.votes / 2);
   const lost = -changeVotes(p, -half);
   let extra = "";
@@ -1611,7 +1639,9 @@ async function runDebate(p) {
       who: p.id,
       title: `Debate: ${d.title}`,
       body: `Elige tu postura. ${PARTIES[rival.party].short} defender\xE1 la contraria.`,
-      options: [{ id: "A", label: "Postura A", sub: d.a.text }, { id: "B", label: "Postura B", sub: d.b.text }]
+      options: [{ id: "A", label: `Postura A \xB7 ${d.a.name}`, sub: `${d.a.stance}
+Beneficio: ${d.a.text}` }, { id: "B", label: `Postura B \xB7 ${d.b.name}`, sub: `${d.b.stance}
+Beneficio: ${d.b.text}` }]
     },
     () => d.a.val >= d.b.val ? "A" : "B"
   );
@@ -1619,7 +1649,7 @@ async function runDebate(p) {
     { pid: p.id, post },
     { pid: rival.id, post: post === "A" ? "B" : "A" }
   ];
-  log(`Debate \xAB${d.title}\xBB: ${nm(p)} (postura ${post}) vs ${nm(rival)} (postura ${sides[1].post}).`, "gold");
+  log(`Debate \xAB${d.title}\xBB: ${nm(p)} defiende \xAB${(post === "A" ? d.a : d.b).name}\xBB vs ${nm(rival)} que defiende \xAB${(post === "A" ? d.b : d.a).name}\xBB.`, "gold");
   const voters = G.players.filter((x) => x.id !== p.id && x.id !== rival.id);
   const humanVoter = voters.some((v) => !v.isBot);
   const picked = await ask({ kind: "debateVote", who: -1, auto: !humanVoter, show: true, delay: 1700, data: { d, sides, voters: voters.map((v) => v.id), seconds: 30 } }, () => ({})) ?? {};
@@ -1663,7 +1693,7 @@ async function runDebate(p) {
   fx(w, { v: 3 + (w.party === "frente" ? 1 : 0) }, { label: `${nm(w)} (ganador)` });
   fx(l, { v: -1 }, { label: `${nm(l)} (perdedor)` });
   const idx = sides[wi].post === "A" ? 0 : 1;
-  log(`Efecto de la postura ${sides[wi].post}: ${idx === 0 ? d.a.text : d.b.text}`, "gold");
+  log(`Efecto de la postura \xAB${(idx === 0 ? d.a : d.b).name}\xBB: ${idx === 0 ? d.a.text : d.b.text}`, "gold");
   await DEBATE_FX[d.key][idx]({ w, l });
   emit();
 }
@@ -2096,7 +2126,7 @@ function TileView(props) {
   const { col, row } = tileCell(i);
   const owner = G.owners[i];
   const here = G.players.filter((p) => p.pos === i);
-  const corner = i === 0 || i === 7 || i === 14 || i === 21;
+  const corner = i % SIDE === 0;
   const g = t.group ? GROUPS[t.group] : null;
   const band = g ? g.color : t.type === "tribunal" ? "#64748b" : t.type === "crisis" ? "#7c3aed" : t.type === "cumbre" ? "#0ea5e9" : t.type === "go" ? "#eab308" : t.type === "debate" ? "#eab308" : "#334155";
   const current = G.current >= 0 && G.players[G.current]?.pos === i;
@@ -2119,10 +2149,10 @@ function TileView(props) {
   );
 }
 function Board(props) {
-  return /* @__PURE__ */ React.createElement("div", { className: "board-wrap relative mx-auto w-full max-w-[800px] aspect-square" }, /* @__PURE__ */ React.createElement("div", { className: "absolute inset-0 grid gap-0 px-box !p-0 bg-slate-950", style: { gridTemplateColumns: "repeat(8,minmax(0,1fr))", gridTemplateRows: "repeat(8,minmax(0,1fr))" } }, TILES.map((_, i) => /* @__PURE__ */ React.createElement(TileView, { key: i, i, onClick: props.onTile })), /* @__PURE__ */ React.createElement("div", { className: "min-w-0 min-h-0 p-1", style: { gridColumn: "2 / 8", gridRow: "2 / 8" } }, props.children)));
+  return /* @__PURE__ */ React.createElement("div", { className: "board-wrap relative mx-auto w-full max-w-[800px] aspect-square" }, /* @__PURE__ */ React.createElement("div", { className: "absolute inset-0 grid gap-0 px-box !p-0 bg-slate-950", style: { gridTemplateColumns: "repeat(11,minmax(0,1fr))", gridTemplateRows: "repeat(11,minmax(0,1fr))" } }, TILES.map((_, i) => /* @__PURE__ */ React.createElement(TileView, { key: i, i, onClick: props.onTile })), /* @__PURE__ */ React.createElement("div", { className: "min-w-0 min-h-0 p-1", style: { gridColumn: "2 / 11", gridRow: "2 / 11" } }, props.children)));
 }
-const PW = 720;
-const CELLPX = PW / 8;
+const PW = 990;
+const CELLPX = PW / GRID;
 const SEG_ANGLE = [90, 0, -90, 180];
 const TILT = 50;
 function tileXY(i) {
@@ -2131,7 +2161,7 @@ function tileXY(i) {
 }
 function outward(i) {
   const { col, row } = tileCell(i);
-  return { dx: col === 0 ? -1 : col === 7 ? 1 : 0, dy: row === 0 ? -1 : row === 7 ? 1 : 0 };
+  return { dx: col === 0 ? -1 : col === GRID - 1 ? 1 : 0, dy: row === 0 ? -1 : row === GRID - 1 ? 1 : 0 };
 }
 const bandOf = (t) => {
   const g = t.group ? GROUPS[t.group] : null;
@@ -2208,7 +2238,7 @@ function Standee(props) {
   const { x, y } = tileXY(p.pos);
   const o = outward(p.pos);
   const tang = o.dx !== 0 && o.dy === 0 ? { tx: 0, ty: 1 } : { tx: 1, ty: 0 };
-  const off = (props.k - (props.n - 1) / 2) * 26;
+  const off = (props.k - (props.n - 1) / 2) * (props.n > 4 ? 15 : props.n > 3 ? 20 : 26);
   const px0 = x - o.dx * 12 + tang.tx * off;
   const py0 = y - o.dy * 12 + tang.ty * off;
   const active = G.current === p.id;
@@ -2234,7 +2264,7 @@ function TravelBoard(props) {
   let scale = size.w / (PW * 1.12);
   let fx2 = PW / 2, fy = PW / 2, oy = 0.5;
   if (follow) {
-    const target = SEG_ANGLE[Math.floor(cur.pos / 7) % 4];
+    const target = SEG_ANGLE[Math.floor(cur.pos / SIDE) % 4];
     const d = ((target - angRef.current) % 360 + 540) % 360 - 180;
     angRef.current += d;
     ang = angRef.current;
@@ -2435,7 +2465,7 @@ function ChoiceModal(props) {
       style: { boxShadow: "3px 3px 0 #020617", borderLeft: `10px solid ${o.ghost ? "#475569" : o.color ?? "#eab308"}` }
     },
     /* @__PURE__ */ React.createElement("div", { className: px + " text-[10px] leading-relaxed text-white" }, o.label),
-    o.sub && /* @__PURE__ */ React.createElement("div", { className: "text-[17px] leading-tight text-slate-300 mt-0.5" }, o.sub)
+    o.sub && /* @__PURE__ */ React.createElement("div", { className: "text-[17px] leading-tight text-slate-300 mt-0.5 whitespace-pre-line" }, o.sub)
   ))));
 }
 function DebateModal(props) {
@@ -2477,7 +2507,7 @@ function DebateModal(props) {
   return /* @__PURE__ */ React.createElement(Overlay, { z: 55, wide: true }, /* @__PURE__ */ React.createElement("h2", { className: px + " text-[12px] text-amber-300 leading-relaxed" }, "DEBATE NACIONAL \xB7 ", d.title.toUpperCase()), d.social && /* @__PURE__ */ React.createElement("div", { className: "text-[15px] text-rose-300 mb-1" }, "Tema social/sindical: Alianza del Progreso recibe -1 voto."), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-3 my-3" }, sides.map((s, i) => {
     const p = G.players[s.pid];
     const post = s.post === "A" ? d.a : d.b;
-    return /* @__PURE__ */ React.createElement("div", { key: i, className: "border-[3px] border-slate-950 bg-slate-900 p-2", style: { borderTop: `8px solid ${partyColorOf(p) === "#1e293b" ? "#94a3b8" : partyColorOf(p)}` } }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-1" }, /* @__PURE__ */ React.createElement(Emblem, { party: p.party, size: 20, box: true }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: px + " text-[9px]", style: { color: partyAccentOf(p) } }, PARTIES[p.party].short), /* @__PURE__ */ React.createElement("div", { className: "text-[15px] text-slate-400 leading-none" }, i === 0 ? "Quien abre el debate" : "Rival", " \xB7 Postura ", s.post)), /* @__PURE__ */ React.createElement("div", { className: px + " text-[16px] ml-auto text-amber-300" }, tally[i])), /* @__PURE__ */ React.createElement("div", { className: "text-[18px] leading-tight text-slate-200" }, post.text), G.owners[PRENSA_IDX] === s.pid && /* @__PURE__ */ React.createElement("div", { className: "text-[14px] text-sky-300 mt-1" }, "Due\xF1o de Prensa y TV: +1 voto"));
+    return /* @__PURE__ */ React.createElement("div", { key: i, className: "border-[3px] border-slate-950 bg-slate-900 p-2", style: { borderTop: `8px solid ${partyColorOf(p) === "#1e293b" ? "#94a3b8" : partyColorOf(p)}` } }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-1" }, /* @__PURE__ */ React.createElement(Emblem, { party: p.party, size: 20, box: true }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: px + " text-[9px]", style: { color: partyAccentOf(p) } }, PARTIES[p.party].short), /* @__PURE__ */ React.createElement("div", { className: "text-[15px] text-slate-400 leading-none" }, i === 0 ? "Quien abre el debate" : "Rival", " \xB7 Postura ", s.post)), /* @__PURE__ */ React.createElement("div", { className: px + " text-[16px] ml-auto text-amber-300" }, tally[i])), /* @__PURE__ */ React.createElement("div", { className: "text-[19px] leading-none text-amber-200 mb-0.5" }, post.name), /* @__PURE__ */ React.createElement("div", { className: "text-[17px] leading-tight text-slate-300 mb-1" }, post.stance), /* @__PURE__ */ React.createElement("div", { className: "text-[18px] leading-tight text-slate-200" }, "Beneficio: ", post.text), G.owners[PRENSA_IDX] === s.pid && /* @__PURE__ */ React.createElement("div", { className: "text-[14px] text-sky-300 mt-1" }, "Due\xF1o de Prensa y TV: +1 voto"));
   })), voters.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "text-[18px] text-slate-300" }, "Solo hay dos partidos: la Opini\xF3n P\xFAblica (3 votos) decide\u2026") : pr.auto ? /* @__PURE__ */ React.createElement("div", { className: "text-[18px] text-slate-300" }, "Los votantes deliberan", /* @__PURE__ */ React.createElement("span", { className: "dots" })) : /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2" }, voters.map((vid) => {
     const v = G.players[vid];
     if (v.isBot) return /* @__PURE__ */ React.createElement("div", { key: vid, className: "flex items-center gap-2 text-[17px] text-slate-400" }, /* @__PURE__ */ React.createElement(Emblem, { party: v.party, size: 14, box: true }), " ", PARTIES[v.party].short, " (IA) votar\xE1 al resolverse el tiempo");
@@ -2540,11 +2570,12 @@ function Setup() {
   const [mode, setMode] = useState("solo");
   const [count, setCount] = useState(2);
   const [years, setYears] = useState(16);
-  const [parties, setParties] = useState(["alianza", "frente", "orden", "verde"]);
-  const [names, setNames] = useState(["Jugador 1", "Jugador 2", "Jugador 3", "Jugador 4"]);
+  const [parties, setParties] = useState(["alianza", "frente", "orden", "verde", "libre", "maquinaria"]);
+  const [names, setNames] = useState(["Jugador 1", "Jugador 2", "Jugador 3", "Jugador 4", "Jugador 5", "Jugador 6"]);
   const [info, setInfo] = useState("alianza");
   const [manual, setManual] = useState(false);
   const seatCount = mode === "solo" ? 1 : count;
+  const [bots, setBots] = useState(3);
   const seats = parties.slice(0, seatCount);
   const setParty = (seat, id) => {
     const next = [...parties];
@@ -2557,10 +2588,11 @@ function Setup() {
   const start = () => startGame({
     mode,
     seats: seats.map((party, i) => ({ party, name: (names[i] || `Jugador ${i + 1}`).trim() })),
-    years
+    years,
+    bots
   });
   const inf = PARTIES[info];
-  return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen p-3 sm:p-6 flex flex-col items-center" }, /* @__PURE__ */ React.createElement("div", { className: "w-full max-w-[1000px]" }, /* @__PURE__ */ React.createElement("div", { className: "text-center mb-4" }, /* @__PURE__ */ React.createElement("div", { className: "flex justify-center gap-3 mb-2" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 40 }), /* @__PURE__ */ React.createElement(Sprite, { name: "vote", size: 40 }), /* @__PURE__ */ React.createElement(Sprite, { name: "star", size: 40 })), /* @__PURE__ */ React.createElement("h1", { className: px + " text-[22px] sm:text-[30px] text-amber-400 title-glow leading-relaxed" }, "CAMPA\xD1A Y PODER"), /* @__PURE__ */ React.createElement("p", { className: "text-[22px] text-slate-300" }, "Estrategia pol\xEDtica por turnos \xB7 tablero, debates, votos y corrupci\xF3n")), /* @__PURE__ */ React.createElement("div", { className: "grid md:grid-cols-[1fr_320px] gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "px-box p-3" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[10px] text-amber-300 mb-2" }, "MODO DE JUEGO"), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2" }, /* @__PURE__ */ React.createElement("button", { className: "px-btn " + (mode === "solo" ? "" : "!bg-slate-600 !text-white"), onClick: () => setMode("solo") }, "1 Jugador vs 3 Bots"), /* @__PURE__ */ React.createElement("button", { className: "px-btn " + (mode === "local" ? "" : "!bg-slate-600 !text-white"), onClick: () => setMode("local") }, "Multijugador local")), mode === "local" && /* @__PURE__ */ React.createElement("div", { className: "mt-3 flex items-center gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-[19px]" }, "Jugadores:"), [2, 3, 4].map((n) => /* @__PURE__ */ React.createElement("button", { key: n, className: "px-btn !px-3 " + (count === n ? "" : "!bg-slate-600 !text-white"), onClick: () => setCount(n) }, n)), /* @__PURE__ */ React.createElement("span", { className: "text-[16px] text-slate-400" }, "en el mismo dispositivo"))), /* @__PURE__ */ React.createElement("div", { className: "px-box p-3" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[10px] text-amber-300 mb-2" }, "PARTIDOS POL\xCDTICOS"), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-3" }, seats.map((sel, seat) => /* @__PURE__ */ React.createElement("div", { key: seat }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-1" }, /* @__PURE__ */ React.createElement("span", { className: "text-[19px] text-slate-300" }, mode === "solo" ? "Tu partido" : `Jugador ${seat + 1}`), mode === "local" && /* @__PURE__ */ React.createElement("input", { value: names[seat], onChange: (e) => {
+  return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen p-3 sm:p-6 flex flex-col items-center" }, /* @__PURE__ */ React.createElement("div", { className: "w-full max-w-[1000px]" }, /* @__PURE__ */ React.createElement("div", { className: "text-center mb-4" }, /* @__PURE__ */ React.createElement("div", { className: "flex justify-center gap-3 mb-2" }, /* @__PURE__ */ React.createElement(Sprite, { name: "crown", size: 40 }), /* @__PURE__ */ React.createElement(Sprite, { name: "vote", size: 40 }), /* @__PURE__ */ React.createElement(Sprite, { name: "star", size: 40 })), /* @__PURE__ */ React.createElement("h1", { className: px + " text-[22px] sm:text-[30px] text-amber-400 title-glow leading-relaxed" }, "CAMPA\xD1A Y PODER"), /* @__PURE__ */ React.createElement("p", { className: "text-[22px] text-slate-300" }, "Estrategia pol\xEDtica por turnos \xB7 tablero, debates, votos y corrupci\xF3n")), /* @__PURE__ */ React.createElement("div", { className: "grid md:grid-cols-[1fr_320px] gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "px-box p-3" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[10px] text-amber-300 mb-2" }, "MODO DE JUEGO"), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2" }, /* @__PURE__ */ React.createElement("button", { className: "px-btn " + (mode === "solo" ? "" : "!bg-slate-600 !text-white"), onClick: () => setMode("solo") }, "1 Jugador vs Bots"), /* @__PURE__ */ React.createElement("button", { className: "px-btn " + (mode === "local" ? "" : "!bg-slate-600 !text-white"), onClick: () => setMode("local") }, "Multijugador local")), mode === "solo" && /* @__PURE__ */ React.createElement("div", { className: "mt-3 flex items-center gap-2 flex-wrap" }, /* @__PURE__ */ React.createElement("span", { className: "text-[19px]" }, "Bots rivales:"), [1, 2, 3, 4, 5].map((n) => /* @__PURE__ */ React.createElement("button", { key: n, className: "px-btn !px-3 " + (bots === n ? "" : "!bg-slate-600 !text-white"), onClick: () => setBots(n) }, n))), mode === "local" && /* @__PURE__ */ React.createElement("div", { className: "mt-3 flex items-center gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-[19px]" }, "Jugadores:"), [2, 3, 4, 5, 6].map((n) => /* @__PURE__ */ React.createElement("button", { key: n, className: "px-btn !px-3 " + (count === n ? "" : "!bg-slate-600 !text-white"), onClick: () => setCount(n) }, n)), /* @__PURE__ */ React.createElement("span", { className: "text-[16px] text-slate-400" }, "en el mismo dispositivo"))), /* @__PURE__ */ React.createElement("div", { className: "px-box p-3" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[10px] text-amber-300 mb-2" }, "PARTIDOS POL\xCDTICOS"), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-3" }, seats.map((sel, seat) => /* @__PURE__ */ React.createElement("div", { key: seat }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-1" }, /* @__PURE__ */ React.createElement("span", { className: "text-[19px] text-slate-300" }, mode === "solo" ? "Tu partido" : `Jugador ${seat + 1}`), mode === "local" && /* @__PURE__ */ React.createElement("input", { value: names[seat], onChange: (e) => {
     const n = [...names];
     n[seat] = e.target.value;
     setNames(n);
@@ -2568,7 +2600,7 @@ function Setup() {
     const d = PARTIES[id];
     const takenBy = seats.findIndex((x, i) => x === id && i !== seat);
     return /* @__PURE__ */ React.createElement("button", { key: id, onClick: () => setParty(seat, id), onMouseEnter: () => setInfo(id), disabled: takenBy >= 0, className: "flex items-center gap-1.5 text-left px-1.5 py-1 border-[3px] " + (sel === id ? "border-amber-400 bg-slate-700" : "border-slate-950 bg-slate-900") + (takenBy >= 0 ? " opacity-35" : " hover:bg-slate-700"), style: { boxShadow: "2px 2px 0 #020617" } }, /* @__PURE__ */ React.createElement(Emblem, { party: id, size: 16, box: true }), /* @__PURE__ */ React.createElement("span", { className: "text-[16px] leading-none", style: { color: d.accent } }, d.short));
-  }))))), mode === "solo" && /* @__PURE__ */ React.createElement("div", { className: "text-[16px] text-slate-400 mt-2" }, "Los 3 bots reciben partidos distintos al azar.")), /* @__PURE__ */ React.createElement("div", { className: "px-box p-3" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[10px] text-amber-300 mb-2" }, "DURACI\xD3N DE LA PARTIDA"), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2 items-center" }, [12, 16, 24].map((y) => /* @__PURE__ */ React.createElement("button", { key: y, className: "px-btn " + (years === y ? "" : "!bg-slate-600 !text-white"), onClick: () => setYears(y) }, y, " A\xF1os")), /* @__PURE__ */ React.createElement("span", { className: "text-[16px] text-slate-400" }, "elecciones cada 4 a\xF1os \xB7 m\xEDnimo ", years / 4, " per\xEDodos: la campa\xF1a sigue hasta que un partido cumpla su Agenda")))), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "px-box p-3", style: { borderTop: `8px solid ${inf.color === "#1e293b" ? "#94a3b8" : inf.color}` } }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-2" }, /* @__PURE__ */ React.createElement(Emblem, { party: info, size: 28, box: true }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: px + " text-[10px] leading-relaxed", style: { color: inf.accent } }, inf.name), /* @__PURE__ */ React.createElement("div", { className: "text-[17px] text-slate-400 italic" }, "\xAB", inf.slogan, "\xBB"))), /* @__PURE__ */ React.createElement("div", { className: "text-[18px] leading-tight" }, /* @__PURE__ */ React.createElement("div", { className: "text-slate-300 mb-1" }, "Presupuesto inicial: ", /* @__PURE__ */ React.createElement("b", { className: "text-amber-300" }, "$", inf.startMoney, "M")), /* @__PURE__ */ React.createElement("div", { className: "text-emerald-300 mb-1" }, "+ ", inf.passive.join(" + ")), /* @__PURE__ */ React.createElement("div", { className: "text-rose-300" }, "- ", inf.weak.join(" - ")), /* @__PURE__ */ React.createElement("div", { className: "mt-2 pt-2 border-t-2 border-slate-950" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[8px] text-amber-300 mb-1" }, "AGENDA (PARA PODER GANAR)"), GOALS[info].map((g) => /* @__PURE__ */ React.createElement("div", { key: g.id, className: "mb-1 leading-[1.05]" }, /* @__PURE__ */ React.createElement("b", { className: "text-slate-100" }, g.title, ":"), " ", /* @__PURE__ */ React.createElement("span", { className: "text-slate-400" }, g.text)))))), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[13px] !py-4", onClick: start }, "\xA1Comenzar campa\xF1a!"), /* @__PURE__ */ React.createElement("button", { className: "px-btn !bg-slate-600 !text-white", onClick: () => setManual(true) }, "Manual y reglas")))), manual && /* @__PURE__ */ React.createElement(Manual, { onClose: () => setManual(false) }));
+  }))))), mode === "solo" && /* @__PURE__ */ React.createElement("div", { className: "text-[16px] text-slate-400 mt-2" }, "Los ", bots, " bots reciben partidos distintos al azar. Total: ", bots + 1, " partidos en el tablero.")), /* @__PURE__ */ React.createElement("div", { className: "px-box p-3" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[10px] text-amber-300 mb-2" }, "DURACI\xD3N DE LA PARTIDA"), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2 items-center" }, [12, 16, 24].map((y) => /* @__PURE__ */ React.createElement("button", { key: y, className: "px-btn " + (years === y ? "" : "!bg-slate-600 !text-white"), onClick: () => setYears(y) }, y, " A\xF1os")), /* @__PURE__ */ React.createElement("span", { className: "text-[16px] text-slate-400" }, "elecciones cada 4 a\xF1os \xB7 m\xEDnimo ", years / 4, " per\xEDodos: la campa\xF1a sigue hasta que un partido cumpla su Agenda")))), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "px-box p-3", style: { borderTop: `8px solid ${inf.color === "#1e293b" ? "#94a3b8" : inf.color}` } }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-2" }, /* @__PURE__ */ React.createElement(Emblem, { party: info, size: 28, box: true }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: px + " text-[10px] leading-relaxed", style: { color: inf.accent } }, inf.name), /* @__PURE__ */ React.createElement("div", { className: "text-[17px] text-slate-400 italic" }, "\xAB", inf.slogan, "\xBB"))), /* @__PURE__ */ React.createElement("div", { className: "text-[18px] leading-tight" }, /* @__PURE__ */ React.createElement("div", { className: "text-slate-300 mb-1" }, "Presupuesto inicial: ", /* @__PURE__ */ React.createElement("b", { className: "text-amber-300" }, "$", inf.startMoney, "M")), /* @__PURE__ */ React.createElement("div", { className: "text-emerald-300 mb-1" }, "+ ", inf.passive.join(" + ")), /* @__PURE__ */ React.createElement("div", { className: "text-rose-300" }, "- ", inf.weak.join(" - ")), /* @__PURE__ */ React.createElement("div", { className: "mt-2 pt-2 border-t-2 border-slate-950" }, /* @__PURE__ */ React.createElement("div", { className: px + " text-[8px] text-amber-300 mb-1" }, "AGENDA (PARA PODER GANAR)"), GOALS[info].map((g) => /* @__PURE__ */ React.createElement("div", { key: g.id, className: "mb-1 leading-[1.05]" }, /* @__PURE__ */ React.createElement("b", { className: "text-slate-100" }, g.title, ":"), " ", /* @__PURE__ */ React.createElement("span", { className: "text-slate-400" }, g.text)))))), /* @__PURE__ */ React.createElement("button", { className: "px-btn !text-[13px] !py-4", onClick: start }, "\xA1Comenzar campa\xF1a!"), /* @__PURE__ */ React.createElement("button", { className: "px-btn !bg-slate-600 !text-white", onClick: () => setManual(true) }, "Manual y reglas")))), manual && /* @__PURE__ */ React.createElement(Manual, { onClose: () => setManual(false) }));
 }
 function viewerOf() {
   const hs = humans();
