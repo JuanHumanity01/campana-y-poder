@@ -26,6 +26,12 @@ interface Player {
   sigiloRound: number;
   crisisRound: number;
   tempVotes: number; // Compra de Votos (solo conteo de la ronda)
+  // Agenda de partido: contadores y metas cumplidas (una meta cumplida no se pierde)
+  electionsWon: number;
+  cleanYears: number; // años gobernados cerrando con Escándalo ≤ 1
+  debatesWon: number;
+  redPlayed: number;
+  goalsDone: Record<string, boolean>;
 }
 
 interface LogEntry {
@@ -48,6 +54,7 @@ interface Game {
   players: Player[];
   round: number;
   total: number;
+  baseTotal: number; // duración configurada (la campaña se prorroga si nadie cumple su Agenda)
   governor: number | null;
   current: number;
   turnId: number;
@@ -305,6 +312,7 @@ function createGame(cfg: Config): Game {
     players: [],
     round: 1,
     total: cfg.years,
+    baseTotal: cfg.years,
     governor: null,
     current: 0,
     turnId: 0,
@@ -348,6 +356,11 @@ function createGame(cfg: Config): Game {
       sigiloRound: -1,
       crisisRound: -1,
       tempVotes: 0,
+      electionsWon: 0,
+      cleanYears: 0,
+      debatesWon: 0,
+      redPlayed: 0,
+      goalsDone: {},
     });
   });
   return g;
@@ -372,20 +385,66 @@ function resetGame() {
 // ---------------------------------------------------------------- bucle principal ------
 /** Años de cada período de gobierno: hay elecciones generales cada TERM_YEARS años. */
 const TERM_YEARS = 4;
-/** Año (de cierre) de las próximas elecciones, o null si ya no habrá más. */
-function nextElectionYear(): number | null {
-  const y = Math.ceil(G.round / TERM_YEARS) * TERM_YEARS;
-  return y < G.total ? y : null;
+/** Límite de seguridad: si pasados estos años nadie cumple su Agenda, se cierra la campaña. */
+const MAX_YEARS = 48;
+/** Año (de cierre) de las próximas elecciones generales. */
+function nextElectionYear(): number {
+  return Math.ceil(G.round / TERM_YEARS) * TERM_YEARS;
 }
+
+// ---------------------------------------------------------------- agenda de partido -----
+interface GoalDef {
+  id: string;
+  title: string;
+  text: string;
+  /** [progreso actual, objetivo] */
+  progress: (p: Player) => [number, number];
+}
+const ownedIn = (p: Player, groups: string[]) => TILES.filter((t, i) => t.group && groups.includes(t.group) && G.owners[i] === p.id).length;
+const GOAL_MANDATO: GoalDef = { id: "mandato", title: "Ser elegido", text: "Gana una elección general.", progress: (p) => [p.electionsWon, 1] };
+const GOAL_LIMPIO: GoalDef = { id: "limpio", title: "Gobierno limpio", text: "Gobierna 2 años cerrando cada uno con Escándalo 2 o menos.", progress: (p) => [p.cleanYears, 2] };
+/** Cada partido tiene 3 metas: 2 comunes + 1 propia de su ideología. Hay que cumplirlas TODAS para poder ganar. */
+const GOALS: Record<PartyId, GoalDef[]> = {
+  alianza: [GOAL_MANDATO, GOAL_LIMPIO, { id: "bienestar", title: "Bienestar para todos", text: "Sé dueño de 2 sectores de Bienestar o Educación (Vivienda Social, Parques, Escuelas, Universidades).", progress: (p) => [ownedIn(p, ["celeste", "magenta"]), 2] }],
+  frente: [GOAL_MANDATO, GOAL_LIMPIO, { id: "debates", title: "Voz del pueblo", text: "Gana 2 Debates Nacionales.", progress: (p) => [p.debatesWon, 2] }],
+  orden: [GOAL_MANDATO, GOAL_LIMPIO, { id: "orden", title: "Orden y servicios", text: "Sé dueño de 2 sectores de Seguridad o Servicios (Policía, Fuerzas Armadas, Red de Agua, Transporte Público).", progress: (p) => [ownedIn(p, ["verde", "marron"]), 2] }],
+  verde: [GOAL_MANDATO, GOAL_LIMPIO, { id: "energia", title: "Transición verde", text: "Sé dueño de 2 sectores de Energía o Medio Ambiente (Red Eléctrica, Energías Renovables, Vivienda Social, Parques).", progress: (p) => [ownedIn(p, ["amarillo", "celeste"]), 2] }],
+  libre: [GOAL_MANDATO, GOAL_LIMPIO, { id: "mercado", title: "Dueño del mercado", text: "Sé dueño de 2 sectores de Finanzas o Medios (Banca Central, Comercio Exterior, Prensa y TV, Redes y Telecom).", progress: (p) => [ownedIn(p, ["azul", "rojo"]), 2] }],
+  maquinaria: [GOAL_MANDATO, GOAL_LIMPIO, { id: "sombras", title: "Operación en las sombras", text: "Juega 3 cartas Rojas.", progress: (p) => [p.redPlayed, 3] }],
+};
+const agendaDone = (p: Player) => GOALS[p.party].filter((g) => p.goalsDone[g.id]).length;
+const agendaComplete = (p: Player) => agendaDone(p) === GOALS[p.party].length;
+
+/** Marca (de forma permanente) las metas recién cumplidas. */
+async function refreshAgendas() {
+  for (const p of G.players) {
+    for (const g of GOALS[p.party]) {
+      if (p.goalsDone[g.id]) continue;
+      const [cur, need] = g.progress(p);
+      if (cur < need) continue;
+      p.goalsDone[g.id] = true;
+      log(`META CUMPLIDA: ${nm(p)} cumple «${g.title}» (${agendaDone(p)}/${GOALS[p.party].length}).`, "gold");
+      await announce("META DE AGENDA CUMPLIDA", `${PARTIES[p.party].name}: ${g.title} (${agendaDone(p)}/${GOALS[p.party].length})`, "gold", 1300);
+    }
+  }
+}
+
 async function runGame() {
   log("Comienza la campaña. ¡Que gane el mejor gobernante!", "gold");
   await chooseFirstGovernor();
-  while (G.round <= G.total) {
+  for (;;) {
     await startOfYear();
     for (let i = 0; i < G.players.length; i++) await playTurn(G.players[i]);
     await endOfYear();
-    if (G.round >= G.total) break;
     if (G.round % TERM_YEARS === 0) await holdElections(); // elecciones generales cada 4 años
+    await refreshAgendas();
+    if (G.round >= G.total) {
+      // Fin del plazo: gana quien tenga la Agenda completa (y más Años Gobernados). Si nadie, se prorroga.
+      if (G.players.some(agendaComplete) || G.round >= MAX_YEARS) break;
+      G.total += TERM_YEARS;
+      log(`PRÓRROGA: nadie cumplió su Agenda. La campaña se extiende hasta el Año ${G.total}.`, "gold");
+      await announce("PRÓRROGA", `Nadie cumplió su Agenda de partido: la campaña continúa hasta el Año ${G.total}`, "gold", 1800);
+    }
     G.round++;
   }
   G.over = true;
@@ -418,7 +477,7 @@ async function startOfYear() {
     if (m > 0) fx(p, { v: m }, { label: `${nm(p)} (Monopolio de sectores)` });
   }
   const ne = nextElectionYear();
-  const sub = ne === null ? "último período de gobierno" : ne === G.round ? "elecciones al cierre de este año" : `elecciones al cierre del Año ${ne}`;
+  const sub = ne === G.round ? "elecciones al cierre de este año" : `elecciones al cierre del Año ${ne}`;
   await announce(`AÑO ${G.round} / ${G.total}`, `${G.governor !== null ? `Gobierna ${PARTIES[P(G.governor).party].name}` : "La Banda Presidencial está vacante"} · ${sub}`, "gold", 1300);
 }
 
@@ -430,6 +489,7 @@ async function endOfYear() {
   if (g) {
     const wear = g.party === "frente" ? 3 : 2;
     g.years += 1;
+    if (g.scandal <= 2) g.cleanYears++;
     const before = g.votes;
     fx(g, { v: -wear }, { label: `${nm(g)} (desgaste del poder)` });
     const lost = before - g.votes;
@@ -572,6 +632,7 @@ async function landOn(p: Player) {
       break;
   }
   await checkTribunals();
+  await refreshAgendas();
 }
 
 // ---------------------------------------------------------------- tribunal -------------
@@ -824,6 +885,7 @@ async function playCard(p: Player, uid: number, lastMinute = false): Promise<boo
   }
 
   p.money -= cost;
+  if (def.color === "red") p.redPlayed++;
   p.hand = p.hand.filter((c) => c.uid !== uid);
   discardCard(card);
   const who = hidden ? "Una fuerza oculta" : nm(p);
@@ -1166,6 +1228,7 @@ async function runDebate(p: Player) {
   else if (tally[1] === tally[0]) wi = P(sides[1].pid).votes > P(sides[0].pid).votes ? 1 : 0;
   const w = P(sides[wi].pid);
   const l = P(sides[1 - wi].pid);
+  w.debatesWon++;
   log(`Resultado del debate: ${tally[0]} a ${tally[1]}. Gana ${nm(w)}.`, "gold");
   await announce("DEBATE: RESULTADO", `Gana ${PARTIES[w.party].name} (${Math.max(...tally)}-${Math.min(...tally)})`, "gold", 1400);
   fx(w, { v: 3 + (w.party === "frente" ? 1 : 0) }, { label: `${nm(w)} (ganador)` });
@@ -1358,9 +1421,10 @@ async function holdElections() {
   const ranking = [...G.players].sort((a, b) => el.counts[b.id] - el.counts[a.id] || a.scandal - b.scandal || b.votes - a.votes || b.money - a.money || a.id - b.id);
   const win = ranking[0];
   G.governor = win.id;
+  win.electionsWon++;
   el.winner = win.id;
   el.stage = "result";
-  el.msg = `${PARTIES[win.party].name} gana las elecciones con ${el.counts[win.id]} votos y recibe la Banda Presidencial: gobernará los Años ${G.round + 1} a ${Math.min(G.total, G.round + TERM_YEARS)}.`;
+  el.msg = `${PARTIES[win.party].name} gana las elecciones con ${el.counts[win.id]} votos y recibe la Banda Presidencial: gobernará los Años ${G.round + 1} a ${G.round + TERM_YEARS}.`;
   log(`ELECCIONES: ${nm(win)} gana con ${el.counts[win.id]} votos y gobernará el próximo período.`, "gold");
   for (const p of G.players) {
     p.tempVotes = 0;
@@ -1375,5 +1439,5 @@ async function holdElections() {
 
 // ---------------------------------------------------------------- resultados -----------
 function standings(): Player[] {
-  return [...G.players].sort((a, b) => b.years - a.years || a.scandal - b.scandal || b.votes - a.votes || b.money - a.money || a.id - b.id);
+  return [...G.players].sort((a, b) => Number(agendaComplete(b)) - Number(agendaComplete(a)) || b.years - a.years || a.scandal - b.scandal || b.votes - a.votes || b.money - a.money || a.id - b.id);
 }

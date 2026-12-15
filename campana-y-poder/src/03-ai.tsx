@@ -9,9 +9,20 @@ function leaderOf(excludeId?: number): Player | null {
 
 const lastRound = () => G.round >= G.total;
 
+/** Grupos de sectores que su meta propia de Agenda necesita (si aún no la cumplió). */
+function goalWants(p: Player, idx: number): boolean {
+  const own = GOALS[p.party][2];
+  if (p.goalsDone[own.id]) return false;
+  const g = TILES[idx].group;
+  if (!g) return false;
+  const groups: Partial<Record<PartyId, string[]>> = { alianza: ["celeste", "magenta"], orden: ["verde", "marron"], verde: ["amarillo", "celeste"], libre: ["azul", "rojo"] };
+  return !!groups[p.party]?.includes(g);
+}
+
 function botWantsBuy(p: Player, idx: number): boolean {
   const t = TILES[idx];
   if (p.money < t.cost!) return false;
+  if (goalWants(p, idx)) return true;
   const left = p.money - t.cost!;
   const mates = groupIdx(t.group!).filter((i) => i !== idx);
   const completes = mates.every((i) => G.owners[i] === p.id);
@@ -26,6 +37,7 @@ function botWantsHostile(p: Player, idx: number): boolean {
   const left = p.money - t.cost!;
   const mates = groupIdx(t.group!).filter((i) => i !== idx);
   const completes = mates.every((i) => G.owners[i] === p.id);
+  if (goalWants(p, idx)) return left >= 0;
   return completes ? left >= 0 : left >= 4 && (t.votes ?? 0) >= 2;
 }
 
@@ -87,6 +99,7 @@ function scoreCard(p: Player, def: CardDef): number {
     const aimsAtLeader = def.key === "guerra" ? gov?.id === leader.id : true;
     if (aimsAtLeader) s += 1.6;
   }
+  if (p.party === "maquinaria" && def.color === "red" && !p.goalsDone[GOALS.maquinaria[2].id]) s += 1.2; // meta: jugar 3 cartas Rojas
   return s - cost * 0.32 - gain * 0.55;
 }
 

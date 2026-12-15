@@ -395,6 +395,31 @@ function CenterPanel() {
   );
 }
 
+// ---------------------------------------------------------------- agenda ---------------
+/** Metas de Agenda de un partido: hay que cumplirlas todas para poder ganar. */
+function AgendaList(props: { p: Player; detail?: boolean }) {
+  const p = props.p;
+  return (
+    <div className="flex flex-col gap-1.5">
+      {GOALS[p.party].map((g) => {
+        const done = !!p.goalsDone[g.id];
+        const [cur, need] = g.progress(p);
+        return (
+          <div key={g.id} className="flex items-start gap-1.5">
+            <span className={"keep shrink-0 grid place-items-center border-2 border-slate-950 mt-[1px] " + (done ? "bg-emerald-500 text-slate-950" : "bg-slate-900 text-slate-600")} style={{ width: 18, height: 18, fontSize: 14, lineHeight: 1 }}>{done ? "✔" : ""}</span>
+            <div className="min-w-0 flex-1">
+              <div className={"text-[18px] leading-none " + (done ? "text-emerald-300" : "text-slate-100")}>
+                {g.title} <span className="text-slate-400">{done ? "· cumplida" : `· ${Math.min(cur, need)}/${need}`}</span>
+              </div>
+              {props.detail && <div className="text-[16px] leading-[1.05] text-slate-400 mt-0.5">{g.text}</div>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- lateral --------------
 function Stat(props: { icon: string; value: string | number; title: string; tone?: string }) {
   return (
@@ -451,6 +476,10 @@ function PlayerCard(props: { p: Player }) {
         <span className="text-[16px] leading-none text-slate-300">
           {p.scandal}/{lim}
         </span>
+      </div>
+      <div className="mt-2 pt-2 border-t-2 border-slate-950">
+        <div className={px + " text-[8px] text-amber-300 mb-1.5"}>AGENDA {agendaDone(p)}/{GOALS[p.party].length}</div>
+        <AgendaList p={p} detail />
       </div>
       {(sectors.length > 0 || p.shield || p.fueroLeft > 0 || p.immuneRound === G.round || p.skipStrategy) && (
         <div className="mt-1.5 flex flex-wrap items-center gap-1">
@@ -564,7 +593,7 @@ function ElectionTag() {
   return (
     <span className="keep inline-flex items-center gap-1 text-slate-300 whitespace-nowrap" style={{ fontSize: 16, lineHeight: 1 }} title="Elecciones generales cada 4 años">
       <Sprite name="vote" size={14} />
-      {ne === null ? "Último período" : ne === G.round ? "Elec. este año" : `Elec. Año ${ne}`}
+      {ne === G.round ? "Elec. este año" : `Elec. Año ${ne}`}
     </span>
   );
 }
@@ -681,6 +710,7 @@ function PlayerChip(props: { p: Player; onClick: () => void }) {
         {G.governor === p.id && <Sprite name="crown" size={16} title="Gobernante" />}
         {p.inTribunal && <Sprite name="t_tribunal" size={16} title="En el Tribunal" />}
         <span className="text-[17px] leading-none truncate" style={{ color: d.accent }}>{p.isBot ? d.short : p.name}</span>
+        <span className="keep ml-auto shrink-0 text-amber-300" style={{ fontSize: 15, lineHeight: 1 }} title="Metas de Agenda cumplidas">Meta {agendaDone(p)}/{GOALS[p.party].length}</span>
       </div>
       <div className="flex items-center justify-between gap-1 mt-1 text-[19px] leading-none">
         <span className="inline-flex items-center gap-0.5"><Sprite name="coin" size={13} />{p.money}</span>
@@ -809,6 +839,10 @@ function HandSheet(props: { viewer: Player; onClose: () => void }) {
         ) : undefined
       }
     >
+      <div className="px-box !shadow-none p-2 mb-3">
+        <div className={px + " text-[9px] text-amber-300 mb-1.5"}>TU AGENDA {agendaDone(v)}/{GOALS[v.party].length}</div>
+        <AgendaList p={v} />
+      </div>
       {v.hand.length === 0 ? (
         <div className="text-slate-400 text-[20px] py-6 text-center">No tienes cartas. Cae en una Casilla de Acción para robar.</div>
       ) : (
@@ -1074,8 +1108,8 @@ function ElectionOverlay() {
         {el.stage === "lastminute" && <div className="mt-3 text-[16px] text-slate-400">Los partidos pueden jugar 1 carta de Última Hora…</div>}
         {PROMPT && !PROMPT.auto && PROMPT.data?.inElection && (
           <div className="mt-4 flex items-center justify-between gap-3">
-            <span className="text-[17px] text-slate-400">Año {G.round}: {G.round >= G.total ? "fin de la campaña" : "comienza un nuevo período de gobierno"}</span>
-            <button className="px-btn" onClick={() => answer("ok")}>{G.round >= G.total ? "Ver resultados" : "Siguiente año"}</button>
+            <span className="text-[17px] text-slate-400">Año {G.round}: {G.round >= G.total ? "se revisan las Agendas de partido" : "comienza un nuevo período de gobierno"}</span>
+            <button className="px-btn" onClick={() => answer("ok")}>{G.round >= G.total ? "Continuar" : "Siguiente año"}</button>
           </div>
         )}
       </div>
@@ -1132,7 +1166,14 @@ function Manual(props: { onClose: () => void }) {
       </div>
       <div className="text-[19px] leading-tight text-slate-200 manual">
         <H>OBJETIVO</H>
-        <p>Gobierna la mayor cantidad de años. Cada ronda es un <b>año</b> y las <b>elecciones generales son cada 4 años</b> (la partida dura 8, 12 o 16 años: 2, 3 o 4 períodos de gobierno). Al terminar el último año gana quien tenga más <b>Años Gobernados</b>. Desempates: menor Escándalo actual y luego más Votos.</p>
+        <p>Gobernar es la meta, pero no basta: cada partido tiene una <b>Agenda</b> de 3 metas y solo puede ganar quien la cumpla <b>completa</b> y tenga más <b>Años Gobernados</b> entre los partidos que la cumplieron. Cada ronda es un <b>año</b> y las <b>elecciones generales son cada 4 años</b> (la partida dura mínimo 12, 16 o 24 años: 3, 4 o 6 períodos de gobierno). Desempates: menor Escándalo actual y luego más Votos.</p>
+        <H>AGENDA DE PARTIDO</H>
+        <ul className="list-disc pl-5">
+          <Li>Todos tienen 2 metas comunes: <b>Ser elegido</b> (ganar una elección general) y <b>Gobierno limpio</b> (gobernar 2 años cerrando cada uno con Escándalo 2 o menos).</Li>
+          <Li>Y 1 meta propia según su ideología: {PARTY_IDS.map((id) => `${PARTIES[id].short}: ${GOALS[id][2].title}`).join(" · ")}. El detalle está en la ficha de cada partido.</Li>
+          <Li>Una meta cumplida no se pierde. Las Agendas se revisan al cerrar el último año del plazo: si algún partido la tiene completa, la campaña termina y gana el que más Años Gobernados tenga entre ellos.</Li>
+          <Li>Si nadie la cumplió, hay <b>prórroga</b>: la campaña continúa de 4 en 4 años (con sus elecciones) hasta que alguien lo logre. Por seguridad, la campaña se cierra en el Año {MAX_YEARS}.</Li>
+        </ul>
         <H>RECURSOS</H>
         <ul className="list-disc pl-5">
           <Li><b>Presupuesto ($M)</b>: inicio $10M (según partido).</Li>
@@ -1150,7 +1191,7 @@ function Manual(props: { onClose: () => void }) {
         <p className="mt-1">Cuando todos jugaron su turno termina el <b>Año</b>: el Gobernante suma +1 Año Gobernado y sufre el desgaste del poder. Cada 4 años (cierre de los Años 4, 8, 12…) se celebran las <b>Elecciones generales</b>.</p>
         <H>CIERRE DE AÑO Y ELECCIONES GENERALES (CADA 4 AÑOS)</H>
         <p><b>Cada año (al terminar la ronda):</b> el Gobernante suma <b>+1 Año Gobernado</b> y pierde 2 Votos por <b>desgaste del poder</b> (3 si es Frente Popular Unido). Si la Banda Presidencial está vacante, nadie suma años.</p>
-        <p className="mt-1"><b>Cada 4 años (Años 4, 8, 12…, salvo al final de la partida)</b> hay elecciones generales:</p>
+        <p className="mt-1"><b>Cada 4 años (Años 4, 8, 12…)</b> hay elecciones generales:</p>
         <ol className="list-decimal pl-5">
           <Li><b>Última Hora</b>: cada partido puede jugar 1 carta de su mano antes del conteo (Compra de Votos aporta aquí sus +5 temporales).</Li>
           <Li><b>Conteo</b>: gana quien tenga más votos (más los temporales). Desempate: menor Escándalo, más Votos, más Presupuesto.</Li>
@@ -1194,7 +1235,7 @@ function Manual(props: { onClose: () => void }) {
           <Li>Modo Sigilo: reduce en 1 el Escándalo que suma esa carta (mínimo 1) y oculta quién la jugó en el log.</Li>
           <Li>Soborno a Medios protege de toda pérdida de votos hasta el final de la ronda (incluido el desgaste anual).</Li>
           <Li>Con 2 jugadores un debate no tiene votantes: la Opinión Pública (3 votos al azar ponderados por Votos) decide.</Li>
-          <Li>Los Años Gobernados se suman cada año al Gobernante de turno; las elecciones solo deciden quién gobierna el período siguiente. No hay elecciones al terminar el último año (ya no habría años que repartir).</Li>
+          <Li>Los Años Gobernados se suman cada año al Gobernante de turno; las elecciones solo deciden quién gobierna el período siguiente. También hay elecciones al cierre del último año del plazo, porque ganar una elección es parte de la Agenda.</Li>
           <Li>En el Plebiscito el «Sí» necesita mayoría estricta; el que lo convoca vota «Sí» automáticamente.</Li>
         </ul>
       </div>
@@ -1210,8 +1251,11 @@ function EndScreen(props: { onMenu: () => void }) {
     <Overlay z={80} wide>
       <div className="text-center">
         <Sprite name="crown" size={56} />
-        <h2 className={px + " text-[16px] text-amber-300 mt-2 leading-relaxed"}>¡{PARTIES[w.party].name.toUpperCase()} GANA LA CAMPAÑA!</h2>
-        <p className="text-[20px] text-slate-300 mb-3">{w.years} Años Gobernados de {G.total} · {w.isBot ? "IA" : w.name}</p>
+        <h2 className={px + " text-[16px] text-amber-300 mt-2 leading-relaxed"}>{agendaComplete(w) ? `¡${PARTIES[w.party].name.toUpperCase()} GANA LA CAMPAÑA!` : `FIN DE LA CAMPAÑA: ${PARTIES[w.party].name.toUpperCase()} LIDERA`}</h2>
+        <p className="text-[20px] text-slate-300 mb-3">
+          {w.years} Años Gobernados en {G.round} años · Agenda {agendaDone(w)}/{GOALS[w.party].length} · {w.isBot ? "IA" : w.name}
+          {!agendaComplete(w) && <><br />Nadie cumplió su Agenda antes del límite de {MAX_YEARS} años.</>}
+        </p>
       </div>
       <div className="flex flex-col gap-2 mb-4">
         {st.map((p, i) => (
@@ -1219,6 +1263,7 @@ function EndScreen(props: { onMenu: () => void }) {
             <span className={px + " text-[12px] text-amber-300 w-6"}>{i + 1}</span>
             <Emblem party={p.party} size={18} box />
             <span className="flex-1 text-[19px]" style={{ color: partyAccentOf(p) }}>{PARTIES[p.party].name}</span>
+            <span className="flex items-center gap-1 text-[19px]" title="Metas de Agenda"><span className={agendaComplete(p) ? "text-emerald-300" : "text-slate-400"}>M {agendaDone(p)}/{GOALS[p.party].length}</span></span>
             <span className="flex items-center gap-1 text-[19px]"><Sprite name="star" size={16} />{p.years}</span>
             <span className="flex items-center gap-1 text-[19px]"><Sprite name="flame" size={16} />{p.scandal}</span>
             <span className="flex items-center gap-1 text-[19px]"><Sprite name="vote" size={16} />{p.votes}</span>
@@ -1236,7 +1281,7 @@ function EndScreen(props: { onMenu: () => void }) {
 function Setup() {
   const [mode, setMode] = useState<"solo" | "local">("solo");
   const [count, setCount] = useState(2);
-  const [years, setYears] = useState(12);
+  const [years, setYears] = useState(16);
   const [parties, setParties] = useState<PartyId[]>(["alianza", "frente", "orden", "verde"]);
   const [names, setNames] = useState<string[]>(["Jugador 1", "Jugador 2", "Jugador 3", "Jugador 4"]);
   const [info, setInfo] = useState<PartyId>("alianza");
@@ -1317,10 +1362,10 @@ function Setup() {
             <div className="px-box p-3">
               <div className={px + " text-[10px] text-amber-300 mb-2"}>DURACIÓN DE LA PARTIDA</div>
               <div className="flex gap-2 items-center">
-                {[8, 12, 16].map((y) => (
+                {[12, 16, 24].map((y) => (
                   <button key={y} className={"px-btn " + (years === y ? "" : "!bg-slate-600 !text-white")} onClick={() => setYears(y)}>{y} Años</button>
                 ))}
-                <span className="text-[16px] text-slate-400">elecciones cada 4 años · {years / 4} períodos de gobierno</span>
+                <span className="text-[16px] text-slate-400">elecciones cada 4 años · mínimo {years / 4} períodos: la campaña sigue hasta que un partido cumpla su Agenda</span>
               </div>
             </div>
           </div>
@@ -1337,6 +1382,12 @@ function Setup() {
                 <div className="text-slate-300 mb-1">Presupuesto inicial: <b className="text-amber-300">${inf.startMoney}M</b></div>
                 <div className="text-emerald-300 mb-1">+ {inf.passive.join(" + ")}</div>
                 <div className="text-rose-300">- {inf.weak.join(" - ")}</div>
+                <div className="mt-2 pt-2 border-t-2 border-slate-950">
+                  <div className={px + " text-[8px] text-amber-300 mb-1"}>AGENDA (PARA PODER GANAR)</div>
+                  {GOALS[info].map((g) => (
+                    <div key={g.id} className="mb-1 leading-[1.05]"><b className="text-slate-100">{g.title}:</b> <span className="text-slate-400">{g.text}</span></div>
+                  ))}
+                </div>
               </div>
             </div>
             <button className="px-btn !text-[13px] !py-4" onClick={start}>¡Comenzar campaña!</button>
@@ -1449,6 +1500,13 @@ function GameScreen() {
         {sheet === "menu" && (
           <Sheet title="MENÚ" onClose={() => setSheet(null)}>
             <div className="flex flex-col gap-3">
+              {viewer && (
+                <div className="px-box !shadow-none p-2">
+                  <div className={px + " text-[9px] text-amber-300 mb-1.5"}>MI AGENDA · {PARTIES[viewer.party].short.toUpperCase()} {agendaDone(viewer)}/{GOALS[viewer.party].length}</div>
+                  <AgendaList p={viewer} detail />
+                  <p className="text-[16px] leading-tight text-slate-400 mt-2">Gana quien cumpla toda su Agenda y tenga más Años Gobernados. Si nadie la cumple al final del plazo, la campaña se prorroga 4 años.</p>
+                </div>
+              )}
               <button className="px-btn !bg-slate-600 !text-white" onClick={toggleFast}>Ritmo: {fast ? "Rápido" : "Normal"}</button>
               <button className="px-btn" onClick={() => { setSheet(null); setManual(true); }}>Manual y reglas</button>
               <button className="px-btn !bg-rose-700 !text-white" onClick={() => { if (window.confirm("¿Abandonar la partida actual?")) resetGame(); }}>Salir de la partida</button>
