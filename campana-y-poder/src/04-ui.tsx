@@ -72,7 +72,7 @@ function TileView(props: { i: number; onClick: (i: number) => void }) {
   const { col, row } = tileCell(i);
   const owner = G.owners[i];
   const here = G.players.filter((p) => p.pos === i);
-  const corner = i === 0 || i === 7 || i === 14 || i === 21;
+  const corner = i % SIDE === 0;
   const g = t.group ? GROUPS[t.group] : null;
   const band = g ? g.color : t.type === "tribunal" ? "#64748b" : t.type === "crisis" ? "#7c3aed" : t.type === "cumbre" ? "#0ea5e9" : t.type === "go" ? "#eab308" : t.type === "debate" ? "#eab308" : "#334155";
   const current = G.current >= 0 && G.players[G.current]?.pos === i;
@@ -112,11 +112,11 @@ function TileView(props: { i: number; onClick: (i: number) => void }) {
 function Board(props: { onTile: (i: number) => void; children: any }) {
   return (
     <div className="board-wrap relative mx-auto w-full max-w-[800px] aspect-square">
-      <div className="absolute inset-0 grid gap-0 px-box !p-0 bg-slate-950" style={{ gridTemplateColumns: "repeat(8,minmax(0,1fr))", gridTemplateRows: "repeat(8,minmax(0,1fr))" }}>
+      <div className="absolute inset-0 grid gap-0 px-box !p-0 bg-slate-950" style={{ gridTemplateColumns: "repeat(11,minmax(0,1fr))", gridTemplateRows: "repeat(11,minmax(0,1fr))" }}>
         {TILES.map((_, i) => (
           <TileView key={i} i={i} onClick={props.onTile} />
         ))}
-        <div className="min-w-0 min-h-0 p-1" style={{ gridColumn: "2 / 8", gridRow: "2 / 8" }}>
+        <div className="min-w-0 min-h-0 p-1" style={{ gridColumn: "2 / 11", gridRow: "2 / 11" }}>
           {props.children}
         </div>
       </div>
@@ -127,8 +127,8 @@ function Board(props: { onTile: (i: number) => void; children: any }) {
 // ---------------------------------------------------------------- tablero en viaje (3D) --
 // Cámara que sigue a la ficha activa: el tablero se inclina (perspectiva), gira para que la
 // ficha siempre avance "hacia arriba" y los sectores/fichas se levantan como figuras en pie.
-const PW = 720; // lado del plano del tablero en px (independiente de la pantalla)
-const CELLPX = PW / 8;
+const PW = 990; // lado del plano del tablero en px (independiente de la pantalla)
+const CELLPX = PW / GRID;
 const SEG_ANGLE = [90, 0, -90, 180]; // dirección de avance por lado del tablero → giro de cámara
 const TILT = 50;
 
@@ -138,7 +138,7 @@ function tileXY(i: number) {
 }
 function outward(i: number) {
   const { col, row } = tileCell(i);
-  return { dx: col === 0 ? -1 : col === 7 ? 1 : 0, dy: row === 0 ? -1 : row === 7 ? 1 : 0 };
+  return { dx: col === 0 ? -1 : col === GRID - 1 ? 1 : 0, dy: row === 0 ? -1 : row === GRID - 1 ? 1 : 0 };
 }
 const bandOf = (t: Tile) => {
   const g = t.group ? GROUPS[t.group] : null;
@@ -216,7 +216,7 @@ function Standee(props: { p: Player; k: number; n: number; ang: number }) {
   const { x, y } = tileXY(p.pos);
   const o = outward(p.pos);
   const tang = o.dx !== 0 && o.dy === 0 ? { tx: 0, ty: 1 } : { tx: 1, ty: 0 };
-  const off = (props.k - (props.n - 1) / 2) * 26;
+  const off = (props.k - (props.n - 1) / 2) * (props.n > 4 ? 15 : props.n > 3 ? 20 : 26);
   const px0 = x - o.dx * 12 + tang.tx * off;
   const py0 = y - o.dy * 12 + tang.ty * off;
   const active = G.current === p.id;
@@ -256,7 +256,7 @@ function TravelBoard(props: { onTile: (i: number) => void; height: string; hud: 
   let scale = size.w / (PW * 1.12);
   let fx = PW / 2, fy = PW / 2, oy = 0.5;
   if (follow) {
-    const target = SEG_ANGLE[Math.floor(cur!.pos / 7) % 4];
+    const target = SEG_ANGLE[Math.floor(cur!.pos / SIDE) % 4];
     const d = ((((target - angRef.current) % 360) + 540) % 360) - 180;
     angRef.current += d;
     ang = angRef.current;
@@ -895,7 +895,7 @@ function ChoiceModal(props: { pr: Prompt }) {
             style={{ boxShadow: "3px 3px 0 #020617", borderLeft: `10px solid ${o.ghost ? "#475569" : (o.color ?? "#eab308")}` }}
           >
             <div className={px + " text-[10px] leading-relaxed text-white"}>{o.label}</div>
-            {o.sub && <div className="text-[17px] leading-tight text-slate-300 mt-0.5">{o.sub}</div>}
+            {o.sub && <div className="text-[17px] leading-tight text-slate-300 mt-0.5 whitespace-pre-line">{o.sub}</div>}
           </button>
         ))}
       </div>
@@ -957,7 +957,9 @@ function DebateModal(props: { pr: Prompt }) {
                 </div>
                 <div className={px + " text-[16px] ml-auto text-amber-300"}>{tally[i]}</div>
               </div>
-              <div className="text-[18px] leading-tight text-slate-200">{post.text}</div>
+              <div className="text-[19px] leading-none text-amber-200 mb-0.5">{post.name}</div>
+              <div className="text-[17px] leading-tight text-slate-300 mb-1">{post.stance}</div>
+              <div className="text-[18px] leading-tight text-slate-200">Beneficio: {post.text}</div>
               {G.owners[PRENSA_IDX] === s.pid && <div className="text-[14px] text-sky-300 mt-1">Dueño de Prensa y TV: +1 voto</div>}
             </div>
           );
@@ -1282,11 +1284,12 @@ function Setup() {
   const [mode, setMode] = useState<"solo" | "local">("solo");
   const [count, setCount] = useState(2);
   const [years, setYears] = useState(16);
-  const [parties, setParties] = useState<PartyId[]>(["alianza", "frente", "orden", "verde"]);
-  const [names, setNames] = useState<string[]>(["Jugador 1", "Jugador 2", "Jugador 3", "Jugador 4"]);
+  const [parties, setParties] = useState<PartyId[]>(["alianza", "frente", "orden", "verde", "libre", "maquinaria"]);
+  const [names, setNames] = useState<string[]>(["Jugador 1", "Jugador 2", "Jugador 3", "Jugador 4", "Jugador 5", "Jugador 6"]);
   const [info, setInfo] = useState<PartyId>("alianza");
   const [manual, setManual] = useState(false);
   const seatCount = mode === "solo" ? 1 : count;
+  const [bots, setBots] = useState(3);
   const seats = parties.slice(0, seatCount);
   const setParty = (seat: number, id: PartyId) => {
     const next = [...parties];
@@ -1301,6 +1304,7 @@ function Setup() {
       mode,
       seats: seats.map((party, i) => ({ party, name: (names[i] || `Jugador ${i + 1}`).trim() })),
       years,
+      bots,
     });
   const inf = PARTIES[info];
   return (
@@ -1320,13 +1324,21 @@ function Setup() {
             <div className="px-box p-3">
               <div className={px + " text-[10px] text-amber-300 mb-2"}>MODO DE JUEGO</div>
               <div className="flex flex-wrap gap-2">
-                <button className={"px-btn " + (mode === "solo" ? "" : "!bg-slate-600 !text-white")} onClick={() => setMode("solo")}>1 Jugador vs 3 Bots</button>
+                <button className={"px-btn " + (mode === "solo" ? "" : "!bg-slate-600 !text-white")} onClick={() => setMode("solo")}>1 Jugador vs Bots</button>
                 <button className={"px-btn " + (mode === "local" ? "" : "!bg-slate-600 !text-white")} onClick={() => setMode("local")}>Multijugador local</button>
               </div>
+              {mode === "solo" && (
+                <div className="mt-3 flex items-center gap-2 flex-wrap">
+                  <span className="text-[19px]">Bots rivales:</span>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button key={n} className={"px-btn !px-3 " + (bots === n ? "" : "!bg-slate-600 !text-white")} onClick={() => setBots(n)}>{n}</button>
+                  ))}
+                </div>
+              )}
               {mode === "local" && (
                 <div className="mt-3 flex items-center gap-2">
                   <span className="text-[19px]">Jugadores:</span>
-                  {[2, 3, 4].map((n) => (
+                  {[2, 3, 4, 5, 6].map((n) => (
                     <button key={n} className={"px-btn !px-3 " + (count === n ? "" : "!bg-slate-600 !text-white")} onClick={() => setCount(n)}>{n}</button>
                   ))}
                   <span className="text-[16px] text-slate-400">en el mismo dispositivo</span>
@@ -1357,7 +1369,7 @@ function Setup() {
                   </div>
                 ))}
               </div>
-              {mode === "solo" && <div className="text-[16px] text-slate-400 mt-2">Los 3 bots reciben partidos distintos al azar.</div>}
+              {mode === "solo" && <div className="text-[16px] text-slate-400 mt-2">Los {bots} bots reciben partidos distintos al azar. Total: {bots + 1} partidos en el tablero.</div>}
             </div>
             <div className="px-box p-3">
               <div className={px + " text-[10px] text-amber-300 mb-2"}>DURACIÓN DE LA PARTIDA</div>

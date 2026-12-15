@@ -102,6 +102,7 @@ interface Config {
   mode: "solo" | "local" | "sim";
   seats: { party: PartyId; name: string }[];
   years: number;
+  bots?: number; // solo: cuántos partidos controla la IA (por defecto 3)
 }
 
 // ---------------------------------------------------------------- almacén --------------
@@ -304,7 +305,7 @@ function createGame(cfg: Config): Game {
   if (cfg.mode === "solo") {
     const used = new Set(cfg.seats.map((s) => s.party));
     shuffle(PARTY_IDS.filter((x) => !used.has(x)))
-      .slice(0, 3)
+      .slice(0, cfg.bots ?? 3)
       .forEach((pt, i) => seats.push({ party: pt, name: `IA ${i + 1}`, bot: true }));
   }
   const g: Game = {
@@ -645,7 +646,7 @@ async function checkTribunals() {
 async function sendToTribunal(p: Player) {
   p.inTribunal = true;
   p.jailedTurn = G.turnId;
-  p.pos = 7;
+  p.pos = TRIBUNAL_IDX;
   const half = Math.floor(p.votes / 2);
   const lost = -changeVotes(p, -half);
   let extra = "";
@@ -1182,7 +1183,7 @@ async function runDebate(p: Player) {
       who: p.id,
       title: `Debate: ${d.title}`,
       body: `Elige tu postura. ${PARTIES[rival.party].short} defenderá la contraria.`,
-      options: [{ id: "A", label: "Postura A", sub: d.a.text }, { id: "B", label: "Postura B", sub: d.b.text }],
+      options: [{ id: "A", label: `Postura A · ${d.a.name}`, sub: `${d.a.stance}\nBeneficio: ${d.a.text}` }, { id: "B", label: `Postura B · ${d.b.name}`, sub: `${d.b.stance}\nBeneficio: ${d.b.text}` }],
     },
     () => (d.a.val >= d.b.val ? "A" : "B"),
   );
@@ -1190,7 +1191,7 @@ async function runDebate(p: Player) {
     { pid: p.id, post },
     { pid: rival.id, post: post === "A" ? "B" : "A" },
   ] as { pid: number; post: "A" | "B" }[];
-  log(`Debate «${d.title}»: ${nm(p)} (postura ${post}) vs ${nm(rival)} (postura ${sides[1].post}).`, "gold");
+  log(`Debate «${d.title}»: ${nm(p)} defiende «${(post === "A" ? d.a : d.b).name}» vs ${nm(rival)} que defiende «${(post === "A" ? d.b : d.a).name}».`, "gold");
   const voters = G.players.filter((x) => x.id !== p.id && x.id !== rival.id);
   const humanVoter = voters.some((v) => !v.isBot);
   const picked = (await ask<Record<number, number>>({ kind: "debateVote", who: -1, auto: !humanVoter, show: true, delay: 1700, data: { d, sides, voters: voters.map((v) => v.id), seconds: 30 } }, () => ({}))) ?? {};
@@ -1234,7 +1235,7 @@ async function runDebate(p: Player) {
   fx(w, { v: 3 + (w.party === "frente" ? 1 : 0) }, { label: `${nm(w)} (ganador)` });
   fx(l, { v: -1 }, { label: `${nm(l)} (perdedor)` });
   const idx = sides[wi].post === "A" ? 0 : 1;
-  log(`Efecto de la postura ${sides[wi].post}: ${idx === 0 ? d.a.text : d.b.text}`, "gold");
+  log(`Efecto de la postura «${(idx === 0 ? d.a : d.b).name}»: ${idx === 0 ? d.a.text : d.b.text}`, "gold");
   await DEBATE_FX[d.key][idx]({ w, l });
   emit();
 }

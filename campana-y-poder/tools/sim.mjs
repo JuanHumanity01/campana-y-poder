@@ -36,7 +36,7 @@ async function one(n,years){
 globalThis.__run=async function(N){
   const res=[];
   for(let i=0;i<N;i++){
-    try{ const t0=Date.now(); res.push(await one(2+(i%3),[12,16,24][i%3])); console.error("juego",i,"ok",Date.now()-t0,"ms"); }
+    try{ const t0=Date.now(); res.push(await one(2+(i%5),[12,16,24][i%3])); console.error("juego",i,"ok",Date.now()-t0,"ms"); }
     catch(e){ out.errors.push(String(e&&e.stack||e)); }
   }
   console.log(JSON.stringify(out));
